@@ -2,7 +2,9 @@ import { TaskCreateRequest } from "../types/task";
 import { TaskUpdateRequest } from "../types/task";
 import { TaskResponse } from "../types/task";
 
-const API_URL = "http://localhost:8080/tasks";
+import { API_BASE_URL } from "./apiBase";
+
+const API_URL = `${API_BASE_URL}/tasks`;
 
 export async function getTasks(token: string): Promise<TaskResponse[]> {
   const response = await fetch(`${API_URL}`, {

@@ -2,7 +2,9 @@ import { TaskCategoryCreateRequest } from "../types/taskCategory";
 import { TaskCategoryUpdateRequest } from "../types/taskCategory";
 import { TaskCategoryResponse } from "../types/taskCategory";
 
-const API_URL = "http://localhost:8080/task-category";
+import { API_BASE_URL } from "./apiBase";
+
+const API_URL = `${API_BASE_URL}/task-category`;
 
 export async function getTaskCategories(token: string): Promise<TaskCategoryResponse[]> {
   const response = await fetch(`${API_URL}`, {

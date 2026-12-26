@@ -2,11 +2,13 @@ package com.example.admin.service;
 
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.example.admin.dto.user.LoginRequest;
 import com.example.admin.dto.user.UserCreateRequest;
@@ -53,8 +55,15 @@ public class UserService {
 		return convertToResponse(user);
 	}
 	
+	private ResponseStatusException nameAlreadyUsed() {
+		return new ResponseStatusException(HttpStatus.CONFLICT, "このユーザー名は既に使われています");
+	}
+	
 	//ユーザー登録
 	public UserResponse create(UserCreateRequest request) {
+		if (userRepository.existsByNameAndDeletedFalse(request.getName())) {
+			throw nameAlreadyUsed();
+		}
 		User user = new User();
 		user.setName(request.getName());
 		user.setPassword(passwordEncoder.encode(request.getPassword()));
@@ -69,6 +78,9 @@ public class UserService {
 	    User user = (User) authentication.getPrincipal();
 	    Long userId = user.getId();
 		if(request.getName() != null && !request.getName().isBlank()) {
+			if (userRepository.existsByNameAndDeletedFalseAndIdNot(request.getName(), userId)) {
+				throw nameAlreadyUsed();
+			}
 			user.setName(request.getName());
 		}
 		

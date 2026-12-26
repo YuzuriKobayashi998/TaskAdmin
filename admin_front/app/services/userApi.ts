@@ -3,7 +3,9 @@ import { UserCreateRequest } from "../types/user";
 import { UserUpdateRequest } from "../types/user";
 import { UserResponse } from "../types/user";
 
-const API_URL = "http://localhost:8080/users";
+import { API_BASE_URL } from "./apiBase";
+
+const API_URL = `${API_BASE_URL}/users`;
 
 export async function getMyUser(token: string): Promise<UserResponse> {
   const response = await fetch(`${API_URL}/mypage`, {
