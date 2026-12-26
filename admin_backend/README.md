@@ -17,6 +17,11 @@
 ## データベース
 - MySQL
 
+## 起動前の設定
+1. `admin_backend` で `cp .env.example .env` を実行する
+2. `openssl rand -hex 32` で生成した値を `.env` の `JWT_SECRET` に入れる
+3. `admin_backend` をカレントディレクトリにして起動する（`.env` はそこから読み込まれる）
+
 ## よく使うSQL文
 - mysql -u root -p //MySQLにログイン
 - brew services start mysql //MySQLを起動

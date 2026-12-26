@@ -2,7 +2,9 @@ import { LoginRequest } from "../types/login";
 
 import { UserResponse } from "../types/user";
 
-const API_URL = "http://localhost:8080/auth/login";
+import { API_BASE_URL } from "./apiBase";
+
+const API_URL = `${API_BASE_URL}/auth/login`;
 export async function login(
   loginRequest: LoginRequest
 ): Promise<UserResponse> {
