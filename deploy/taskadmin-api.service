@@ -1,0 +1,18 @@
+[Unit]
+Description=TaskAdmin API (Spring Boot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=taskadmin
+WorkingDirectory=/opt/taskadmin/api
+# DBの接続先や秘密鍵。rootだけが読めるファイルに置き、Gitには含めない
+EnvironmentFile=/etc/taskadmin/api.env
+ExecStart=/usr/bin/java -Xmx512m -jar /opt/taskadmin/api/app.jar
+# Javaは正常に停止したときも143を返す
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

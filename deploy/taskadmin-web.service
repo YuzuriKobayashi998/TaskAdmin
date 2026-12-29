@@ -1,0 +1,16 @@
+[Unit]
+Description=TaskAdmin Web (Next.js)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=taskadmin
+WorkingDirectory=/opt/taskadmin/src/admin_front
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+ExecStart=/usr/bin/env node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
