@@ -44,7 +44,7 @@ if [ ! -f "$ENV_FILE" ]; then
   (
     umask 077
     cat > "$ENV_FILE" <<EOF
-DB_URL=jdbc:mysql://$db_host:3306/taskadmin?sslMode=REQUIRED
+DB_URL=jdbc:mysql://$db_host:3306/taskadmin?sslMode=REQUIRED&createDatabaseIfNotExist=true
 DB_USERNAME=${db_user:-admin}
 DB_PASSWORD=$db_password
 JWT_SECRET=$(openssl rand -hex 32)
