@@ -1,27 +1,69 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-geist-sans), "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* 画面全体で使う色。ここを変えると全画面の色が変わる */
+@theme {
+  --color-brand: #5166bd;
+  --color-brand-dark: #3d4f9e;
+  --color-sun: #f5dc8c;
+  --color-ink: #2b2d36;
+  --color-sub: #5f6270;
+  --color-page: #f1f2f5;
+  --color-paper: #fafafc;
+  --color-brand-soft: #e3e7f5;
+  --color-line: #d5d7df;
+  --color-danger: #ab443d;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-page);
+  color: var(--color-ink);
 }
 
+@layer components {
+  .btn,
+  .btn-primary,
+  .btn-accent,
+  .btn-plain,
+  .btn-danger,
+  .btn-quiet {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-5 font-semibold whitespace-nowrap transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand;
+  }
+  .btn-primary {
+    @apply bg-brand text-white hover:bg-brand-dark;
+  }
+  .btn-accent {
+    @apply bg-sun text-ink hover:bg-[#eccb62] focus-visible:outline-white;
+  }
+  .btn-plain {
+    @apply border border-line bg-paper text-ink hover:border-brand hover:bg-brand hover:text-white;
+  }
+  .btn-danger {
+    @apply text-danger hover:bg-danger hover:text-white;
+  }
+  .btn-quiet {
+    @apply text-ink hover:bg-brand hover:text-white;
+  }
+  .field {
+    @apply block font-semibold;
+  }
+  .field input,
+  .field select,
+  .field textarea {
+    @apply mt-2 block min-h-12 w-full rounded-lg border border-[#8d909c] bg-paper px-4 py-2.5 text-base font-normal transition-colors hover:border-brand focus:border-brand focus:outline-2 focus:outline-brand;
+  }
+  .field small {
+    @apply mt-1.5 block text-sm font-normal text-sub;
+  }
+  .select {
+    @apply min-h-11 rounded-lg border border-line bg-paper cursor-pointer px-3 font-semibold transition-colors hover:border-brand hover:bg-brand-soft focus:outline-2 focus:outline-brand;
+  }
+}

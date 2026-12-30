@@ -20,7 +20,6 @@ public class LoginController {
 	private final LoginService loginService;
 	@PostMapping("/login")
 	public UserResponse login(@Valid @RequestBody LoginRequest request) {
-		System.out.println("★ LOGIN CONTROLLER 到達");
 		return loginService.login(request);
 	}
 }

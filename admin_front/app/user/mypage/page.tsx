@@ -1,16 +1,27 @@
 "use client"
 
+import { ask, notify, notifyError } from "@/app/components/Notice";
+import DueDate from "@/app/components/DueDate";
+import PageFrame from "@/app/components/PageFrame";
+import SearchBox from "@/app/components/SearchBox";
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useState, useCallback } from "react"
 import { deleteTaskCategory, finishTaskCategory } from "@/app/services/taskCategoryApi"
 import { getTaskCategories } from "@/app/services/taskCategoryApi"
+import { getTasks } from "@/app/services/taskApi"
+import { TaskResponse } from "@/app/types/task"
 import { TaskCategoryResponse } from "@/app/types/taskCategory"
+import { matches } from "@/app/utils/search"
 
 
 export default function Mypage() {
     const [categories, setCategories] = useState<TaskCategoryResponse[]>([]);
+    const [tasks, setTasks] = useState<TaskResponse[]>([]);
+    const [query, setQuery] = useState("");
+    const [isLoaded, setIsLoaded] = useState(false);
     const [sortOrder, setSortOrder] = useState("asc");
-    const sortedCategories = [...categories].sort((a, b) => {
+    const sortedCategories = categories.filter((category) => matches(query, category.title, category.description)).sort((a, b) => {
           // 完了済みを最後にする
           if (a.isFinished !== b.isFinished) {
             return a.isFinished ? 1 : -1;
@@ -27,25 +38,25 @@ export default function Mypage() {
         );
       });
     const router = useRouter();
-    //ログアウト処理のメソッド
-    const handleLogout = () => {
-        localStorage.removeItem("token");
-        router.push("/user/login");
-    }
 
     const fetchCategories = useCallback(async () => {
       const token =localStorage.getItem("token");
       if (!token) {
-        alert("ログインしてください");
+        notifyError("ログインしてください");
         router.push("/user/login");
         return;
       }
       try {
-        const data = await getTaskCategories(token);
-        setCategories(data);
+        const [categoryList, taskList] = await Promise.all([
+          getTaskCategories(token),
+          getTasks(token),
+        ]);
+        setCategories(categoryList);
+        setTasks(taskList);
+        setIsLoaded(true);
       } catch (error) {
         console.error(error);
-        alert("カテゴリの取得に失敗しました");
+        notifyError("カテゴリの取得に失敗しました");
       }
     }, [router]);
 
@@ -55,124 +66,142 @@ export default function Mypage() {
 
     //ステータス変更処理のメソッド
         const handleFinish = async (id: number) => {
-      if (!confirm("ステータスを変更しますか？")) {
+      if (!(await ask("ステータスを変更しますか？", "変更する"))) {
         return;
       }
       try {
         const token = localStorage.getItem("token");
         if (!token) {
-          alert("ログインしてください");
+          notifyError("ログインしてください");
           router.push("/user/login");
           return;
         }
         await finishTaskCategory(token, id);
-        alert("ステータスを変更しました");
+        notify("ステータスを変更しました");
         // 一覧を再取得
         await fetchCategories();
       } catch (error) {
         console.error(error);
-        alert("ステータスの変更に失敗しました");
+        notifyError("ステータスの変更に失敗しました");
       }
     };
 
     //タスク削除処理のメソッド
     const handleDelete = async (id: number) => {
-  if (!confirm("このタスクを削除しますか？")) {
+  if (!(await ask("このカテゴリを削除しますか？中のタスクも削除されます", "削除する"))) {
     return;
   }
   try {
     const token = localStorage.getItem("token");
     if (!token) {
-      alert("ログインしてください");
+      notifyError("ログインしてください");
       return;
     }
     await deleteTaskCategory(token, id);
-    alert("削除しました");
+    notify("削除しました");
     // 一覧を再取得
         await fetchCategories();
   } catch (error) {
     console.error(error);
-    alert("削除に失敗しました");
+    notifyError("削除に失敗しました");
   }
 };
 
-    return (
-  <div className="min-h-screen bg-slate-100 py-10">
-    <div className="mx-auto max-w-4xl px-6">
-    <h1 className="mb-8 text-center text-4xl font-bold text-slate-500">マイページ</h1>
-    <div className="mb-6 flex gap-3">
-    <button
-      onClick={() => router.push("/taskCategory/create")}
-      className="mb-4 rounded bg-slate-500 px-4 py-2 text-white"
-    >カテゴリ作成</button>
-    <button
-      onClick={handleLogout}
-      className="mb-4 rounded bg-slate-500 px-4 py-2 text-white"
-    >ログアウト</button>
-    <button
-      onClick={() => router.push("/user/update")}
-      className="mb-4 rounded bg-slate-500 px-4 py-2 text-white"
-    >ユーザー情報変更</button>
-    </div>
-    <br />
-    <div className="mb-8 flex items-center gap-3">
-      <label className="font-medium text-slate-700">期限日順</label>
-      <select
-        value={sortOrder}
-        onChange={(e) => setSortOrder(e.target.value)}
-      >
-        <option value="asc">昇順</option>
-        <option value="desc">降順</option>
-      </select>
-    </div>
-    <br />
-    <h2 className="text-2xl font-semibold text-slate-600">カテゴリ一覧</h2>
-    {sortedCategories.map((category) => {
-      const isExpired = !category.isFinished && new Date(category.dueDate) < new Date(new Date().setHours(0, 0, 0, 0));
-      return(
-      <div
-        key={category.id}
-        onClick={() => router.push(`/task/readAll/${category.id}`)}
-        className={`mb-5 cursor-pointer rounded-xl border p-6 shadow-md transition hover:shadow-xl ${isExpired ? "border-red-400 bg-red-100" : "border-slate-200 bg-white"}`}
-      >
-        <h2 className="text-2xl font-semibold text-slate-500">{category.title}</h2>
-        <p>期限日：{category.dueDate}</p>
-        <p>コメント：{category.description}</p>
-        <p>ステータス：{category.isFinished ? "完了" : "着手中"}</p>
-        <div className="mt-5 flex justify-end gap-2">
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            router.push(`/taskCategory/update/${category.id}`);
-          }}
-          className="mb-4 cursor-pointer rounded bg-slate-500 px-4 py-2 text-white"
-        >編集
+  // 検索しているときだけ、すべてのカテゴリのタスクからも探す
+  const foundTasks = query.trim() ? tasks.filter((task) => matches(query, task.title)) : [];
+  const openCount = categories.filter((category) => !category.isFinished).length;
+
+  return (
+    <PageFrame
+      title="マイページ"
+      lead={isLoaded && <p>{`未完了 ${openCount}件、完了 ${categories.length - openCount}件`}</p>}
+      action={
+        <button type="button" className="btn-accent" onClick={() => router.push("/taskCategory/create")}>
+          カテゴリ作成
         </button>
-        <button
-        className="mb-4 cursor-pointer rounded bg-slate-500 px-4 py-2 text-white"
-          onClick={(e) => {
-            e.stopPropagation();
-            handleDelete(category.id);
-          }}
-        >
-          削除
-        </button>
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            handleFinish(category.id);
-          }}
-          className={`mb-4 cursor-pointer  rounded bg-blue-500 px-4 py-2 text-white ${
-            category.isFinished ? "bg-red-500" : "bg-slate-500"
-          }`}
-        >
-          {category.isFinished ? "未着手に戻す" : "完了"}
-        </button>
+      }
+    >
+      {isLoaded && categories.length === 0 && (
+        <div className="py-14 text-center">
+          <p className="text-xl font-bold">カテゴリがまだありません</p>
+          <p className="mt-2 text-sub">右上の「カテゴリ作成」から、最初の1件を追加できます。</p>
         </div>
-      </div>
-    );
-    })}
-    </div>
-  </div>
-);
+      )}
+
+      {categories.length > 0 && (
+        <>
+          <div className="mb-5 flex flex-wrap items-center gap-2">
+            <SearchBox label="カテゴリとタスクを検索" value={query} onChange={setQuery} />
+            <span className="font-semibold">期限日順</span>
+            <select
+              aria-label="昇順か降順か"
+              className="select"
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value)}
+            >
+              <option value="asc">昇順</option>
+              <option value="desc">降順</option>
+            </select>
+          </div>
+          {sortedCategories.length === 0 && foundTasks.length === 0 && (
+            <p className="py-10 text-center text-sub">「{query}」に合うカテゴリやタスクはありません。</p>
+          )}
+          <ul className="space-y-3">
+            {sortedCategories.map((category) => (
+              <li
+                key={category.id}
+                className="relative flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border border-line bg-paper p-4 transition-colors hover:border-brand hover:bg-brand-soft"
+              >
+                <DueDate date={category.dueDate} isFinished={category.isFinished} />
+                <div className="min-w-0 flex-1 basis-40">
+                  <h2 className={`text-lg font-bold break-words ${category.isFinished ? "text-sub line-through" : ""}`}>
+                    <Link href={`/task/readAll/${category.id}`} className="after:absolute after:inset-0 after:rounded-xl">
+                      {category.title}
+                    </Link>
+                  </h2>
+                  {category.description && <p className="mt-1 text-sub break-words">{category.description}</p>}
+                </div>
+                <div className="relative z-10 ml-auto flex flex-wrap justify-end gap-1">
+                  <button type="button" className="btn-danger px-3" onClick={() => handleDelete(category.id)}>
+                    削除
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-quiet px-3"
+                    onClick={() => router.push(`/taskCategory/update/${category.id}`)}
+                  >
+                    編集
+                  </button>
+                  <button type="button" className="btn-plain" onClick={() => handleFinish(category.id)}>
+                    {category.isFinished ? "未着手に戻す" : "完了"}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {foundTasks.length > 0 && (
+            <section className="mt-10">
+              <h2 className="mb-3 text-xl font-bold">見つかったタスク</h2>
+              <ul className="space-y-3">
+                {foundTasks.map((task) => (
+                  <li key={task.id}>
+                    <Link
+                      href={`/task/readAll/${task.taskCategory.id}`}
+                      className="flex items-center gap-5 rounded-xl border border-line bg-paper p-4 transition-colors hover:border-brand hover:bg-brand-soft"
+                    >
+                      <DueDate date={task.endDate} isFinished={task.isFinished} />
+                      <span className="min-w-0">
+                        <span className="block text-lg font-bold break-words">{task.title}</span>
+                        <span className="mt-1 block text-sub">{task.taskCategory.title}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
+    </PageFrame>
+  );
 }

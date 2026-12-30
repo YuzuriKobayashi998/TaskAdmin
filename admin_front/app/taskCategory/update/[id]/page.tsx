@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { notify, notifyError } from "@/app/components/Notice";
+import PageFrame from "@/app/components/PageFrame";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 
@@ -26,14 +27,13 @@ export default function UpdateTaskPage() {
       const token = localStorage.getItem("token");
 
       if (!token) {
-        alert("ログインしてください");
+        notifyError("ログインしてください");
         router.push("/user/login");
         return;
       }
 
       try {
         const data = await getTaskCategoryById(token, id);
-        console.log(data);
         setCategory({
           title: data.title,
           description: data.description ?? "",
@@ -42,7 +42,7 @@ export default function UpdateTaskPage() {
         })
       } catch (error) {
         console.error(error);
-        alert("タスクの取得に失敗しました");
+        notifyError("カテゴリの取得に失敗しました");
       }
     }
 
@@ -56,11 +56,11 @@ export default function UpdateTaskPage() {
     e.preventDefault();
 
     if (!category.title) {
-      alert("タイトルを入力してください");
+      notifyError("タイトルを入力してください");
       return;
     }
     if (!category.dueDate) {
-      alert("期限日を入力してください");
+      notifyError("期限日を入力してください");
       return;
     }
 
@@ -68,85 +68,65 @@ export default function UpdateTaskPage() {
       const token = localStorage.getItem("token");
 
       if (!token) {
-        alert("ログインしてください");
+        notifyError("ログインしてください");
         router.push("/user/login");
         return;
       }
 
       await updateTaskCategory(token, id, category);
 
-      alert("タスクの更新が完了しました");
+      notify("カテゴリの更新が完了しました");
       router.push("/user/mypage");
     } catch (error: unknown) {
       console.error(error);
           if(error instanceof Error) {
-            alert(error.message);
+            notifyError(error.message);
         } else {
-           alert("カテゴリ更新に失敗しました");
+           notifyError("カテゴリ更新に失敗しました");
         }
     }
   };
 
   return (
-  <div className="flex min-h-screen flex-col items-center justify-center bg-gray-100"> 
-  <div className="mx-auto max-w-2xl rounded-xl bg-white p-8 shadow-md">
-    <h1 className="text-2xl font-bold mb-4">カテゴリ編集</h1>
-    <form onSubmit={handleSubmit}>
-      <div>
-        <label className="block text-lg font-semibold text-slate-700">カテゴリ名</label>
-        <input
-          className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
-          type="text"
-          value={category.title}
-          required
-          onChange={(e) =>
-            setCategory({
-              ...category,
-              title: e.target.value,
-            })
-          }
-        />
-      </div>
-      <div>
-        <label className="block text-lg font-semibold text-slate-700">期限日</label>
-        <input
-          className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
-          type="date"
-          min={new Date().toISOString().split("T")[0]}
-          value={category.dueDate}
-          required
-          onChange={(e) =>
-            setCategory({
-              ...category,
-              dueDate: e.target.value,
-            })
-          }
-        />
-      </div>
-      <div>
-        <label className="block text-lg font-semibold text-slate-700">コメント</label>
-        <br />
-        <textarea
-          className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
-          value={category.description}
-          onChange={(e) =>
-            setCategory({
-              ...category,
-              description: e.target.value,
-            })
-          }
-        />
-      </div>
-      <button type="submit" className="rounded bg-slate-500 px-4 py-2 text-white">
-        更新
-      </button>
-    </form>
-      <p>
-        <Link href="/user/mypage">
-          戻る
-        </Link>
-      </p>
-  </div>
-</div>
-);
+    <PageFrame title="カテゴリ編集" narrow>
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <label className="field">
+          カテゴリ名
+          <input
+            type="text"
+            value={category.title}
+            required
+            onChange={(e) => setCategory({ ...category, title: e.target.value })}
+          />
+          <small>20文字以内</small>
+        </label>
+        <label className="field">
+          期限日
+          <input
+            type="date"
+            value={category.dueDate}
+            required
+            onChange={(e) => setCategory({ ...category, dueDate: e.target.value })}
+          />
+        </label>
+        <label className="field">
+          コメント
+          <textarea
+            rows={4}
+            value={category.description}
+            onChange={(e) => setCategory({ ...category, description: e.target.value })}
+          />
+          <small>100文字以内</small>
+        </label>
+        <div className="flex flex-wrap gap-3 pt-2">
+          <button type="submit" className="btn-primary">
+            更新
+          </button>
+          <button type="button" className="btn-plain" onClick={() => router.push("/user/mypage")}>
+            戻る
+          </button>
+        </div>
+      </form>
+    </PageFrame>
+  );
 }

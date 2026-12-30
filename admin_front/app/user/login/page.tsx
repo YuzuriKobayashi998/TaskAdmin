@@ -1,5 +1,7 @@
 "use client";
 
+import { notifyError } from "@/app/components/Notice";
+import AuthFrame from "@/app/components/AuthFrame";
 import { useState, } from "react";
 import { useRouter } from "next/navigation";
 import { LoginRequest } from "@/app/types/login";
@@ -22,7 +24,7 @@ const handleSubmit = async (
     e.preventDefault();
     //入力チェック
       if (!loginUser.name || !loginUser.password) {
-    alert("ユーザー名とパスワードを入力してください。");
+    notifyError("ユーザー名とパスワードを入力してください。");
     return null;
   }
     try {
@@ -34,60 +36,44 @@ const handleSubmit = async (
         router.push("/user/mypage")
     } catch(error:unknown) {
         if (error instanceof Error) {
-            alert(error.message);
+            notifyError(error.message);
         } else {
-            alert("ログインに失敗しました");
+            notifyError("ログインに失敗しました");
         }
     }
 };
 
 
-return (
-  <div className="flex min-h-screen flex-col items-center justify-center bg-gray-100">
-    <div className="mx-auto max-w-2xl rounded-xl bg-white p-8 shadow-md">
-    <h1 className="text-2xl font-bold mb-4">ログイン</h1>
-    <form onSubmit={handleSubmit}>
-      <div>
-        <label className="block text-lg font-semibold text-slate-700">ユーザー名</label>
-        <input
-          className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
-          type="text"
-          value={loginUser.name}
-          required
-          onChange={(e) =>
-            setUser({
-              ...loginUser,
-              name: e.target.value,
-            })
-          }
-        />
-      </div>
-      <div>
-        <label className="block text-lg font-semibold text-slate-700">パスワード</label>
-        <input
-          className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
-          type="password"
-          value={loginUser.password}
-          required
-          onChange={(e) =>
-            setUser({
-              ...loginUser,
-              password: e.target.value,
-            })
-          }
-        />
-      </div>
-      <button type="submit" className="rounded bg-slate-500 px-4 py-2 text-white">
-        ログイン
-      </button>
-    </form>
-    <br />
-      <p>
-        <Link href="/user/create">
-          ユーザー登録はこちら
-        </Link>
-      </p>
-  </div>
-</div>
-);
+  return (
+    <AuthFrame title="ログイン">
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <label className="field">
+          ユーザー名
+          <input
+            type="text"
+            autoComplete="username"
+            value={loginUser.name}
+            required
+            onChange={(e) => setUser({ ...loginUser, name: e.target.value })}
+          />
+        </label>
+        <label className="field">
+          パスワード
+          <input
+            type="password"
+            autoComplete="current-password"
+            value={loginUser.password}
+            required
+            onChange={(e) => setUser({ ...loginUser, password: e.target.value })}
+          />
+        </label>
+        <button type="submit" className="btn-primary w-full">
+          ログイン
+        </button>
+      </form>
+      <Link href="/user/create" className="mt-6 inline-block py-2 font-semibold text-brand underline underline-offset-4 transition-colors hover:text-ink">
+        ユーザー登録はこちら
+      </Link>
+    </AuthFrame>
+  );
 }

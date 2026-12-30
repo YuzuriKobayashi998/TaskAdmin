@@ -26,6 +26,12 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class TaskController {
 	private final TaskService taskService;
+	//ログインしているユーザーの全タスク（検索用）
+	@GetMapping
+	public List<TaskResponse> findAll() {
+		return taskService.findAllByCurrentUser();
+	}
+	
 	@GetMapping("readAll/{taskCaLongId}")
 	public List<TaskResponse> findAll(@PathVariable Long taskCaLongId){
 		return taskService.findAllByTaskCategoryIdAndCurrentUser(taskCaLongId);
@@ -37,7 +43,7 @@ public class TaskController {
 	}
 	
 	@PutMapping("/{id}")
-	public TaskResponse update(@Valid @PathVariable Long id, @RequestBody TaskUpdateRequest request) {
+	public TaskResponse update(@PathVariable Long id, @Valid @RequestBody TaskUpdateRequest request) {
 		return taskService.update(id, request);
 	}
 	

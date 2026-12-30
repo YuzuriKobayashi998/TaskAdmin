@@ -2,10 +2,12 @@ package com.example.admin.service;
 
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.example.admin.dto.taskcategory.TaskCategoryCreateRequest;
 import com.example.admin.dto.taskcategory.TaskCategoryResponse;
@@ -58,7 +60,7 @@ public class TaskCategoryService {
 		User user = (User) authentication.getPrincipal();	
 	    Long userId = user.getId();
 		TaskCategory taskCategory = taskCategoryRepository.findByIdAndUser_IdAndDeletedFalse(id, userId)
-				.orElseThrow(() -> new RuntimeException("タスクカテゴリが存在しません"));
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "カテゴリが存在しません"));
 		return convertToResponse(taskCategory);
 	}
 	
@@ -86,7 +88,7 @@ public class TaskCategoryService {
 	    Long userId = loginUser.getId();
 		    
 		TaskCategory taskCategory =  taskCategoryRepository.findByIdAndUser_IdAndDeletedFalse(id, userId)
-				.orElseThrow(() -> new RuntimeException("タスクカテゴリが存在しません"));
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "カテゴリが存在しません"));
 		if(request.getTitle() != null && !request.getTitle().isBlank()) {
 			taskCategory.setTitle(request.getTitle());
 		}
@@ -106,7 +108,7 @@ public class TaskCategoryService {
 	    Long userId = loginUser.getId();
 		
 		TaskCategory taskCategory = taskCategoryRepository.findByIdAndUser_IdAndDeletedFalse(id, userId)
-				.orElseThrow(() -> new RuntimeException("タスクカテゴリが存在しません"));
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "カテゴリが存在しません"));
 		
 		List<Task> tasks = taskRepository.findByCategory_IdAndUser_IdAndDeletedFalse(id, userId);
 		tasks.forEach(task -> task.setDeleted(true));
@@ -122,7 +124,7 @@ public class TaskCategoryService {
 		    User user = (User) authentication.getPrincipal();
 		    Long userId = user.getId();
 		TaskCategory taskCategory = taskCategoryRepository.findByIdAndUser_IdAndDeletedFalse (taskCategoryId, userId)
-				.orElseThrow(() -> new RuntimeException("タスクが存在しません"));
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "カテゴリが存在しません"));
 		taskCategory.setIsFinished(!taskCategory.getIsFinished());
 		taskCategoryRepository.save(taskCategory);
 		return convertToResponse(taskCategory);

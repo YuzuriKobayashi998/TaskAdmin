@@ -79,9 +79,9 @@ systemctl restart taskadmin-api taskadmin-web nginx
 echo "起動を待っています..."
 for _ in $(seq 60); do
   web=$(curl -s -o /dev/null -w '%{http_code}' http://localhost/user/login || true)
-  # ログインしていないので、APIが動いていれば403が返る
+  # ログインしていないので、APIが動いていれば401が返る
   api=$(curl -s -o /dev/null -w '%{http_code}' http://localhost/api/users/mypage || true)
-  if [ "$web" = 200 ] && [ "$api" = 403 ]; then
+  if [ "$web" = 200 ] && [ "$api" = 401 ]; then
     echo "成功: 画面とAPIが動いています"
     exit 0
   fi

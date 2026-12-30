@@ -1,5 +1,7 @@
 "use client";
 
+import { notify, notifyError } from "@/app/components/Notice";
+import AuthFrame from "@/app/components/AuthFrame";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -21,73 +23,57 @@ const handleSubmit = async (
     e.preventDefault();
     //入力チェック
       if (!user.name || !user.password) {
-    alert("ユーザー名とパスワードを入力してください。");
+    notifyError("ユーザー名とパスワードを入力してください。");
     return;
   }
     try {
-      console.log(user);
         await createUser(user);
-        alert("ユーザーを登録しました");
+        notify("ユーザーを登録しました");
         //ユーザー登録が完了したらログイン画面に行く
         router.push("/user/login")
     } catch(error:unknown) {
         console.error(error);
         if(error instanceof Error) {
-            alert(error.message);
+            notifyError(error.message);
         } else {
-           alert("ユーザー登録に失敗しました");
+           notifyError("ユーザー登録に失敗しました");
         }
     }
 };
 
 
-return (
-  <div className="flex min-h-screen flex-col items-center justify-center bg-gray-100">
-    <div className="mx-auto max-w-2xl rounded-xl bg-white p-8 shadow-md">
-    <h1 className="text-2xl font-bold mb-4">ユーザー登録</h1>
-    <form onSubmit={handleSubmit}>
-      <div>
-        <label className="block text-lg font-semibold text-slate-700">ユーザー名</label>
-        <input
-          className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
-          type="text"
-          value={user.name}
-          required
-          onChange={(e) =>
-            setUser({
-              ...user,
-              name: e.target.value,
-            })
-          }
-        />
-      </div>  
-      <div>
-        <label className="block text-lg font-semibold text-slate-700">パスワード</label>
-        <input
-          className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
-          type="password"
-          value={user.password}
-          required
-          onChange={(e) =>
-            setUser({
-              ...user,
-              password: e.target.value,
-            })
-          }
-        />
-      </div>
-      <button type="submit" className="rounded bg-slate-500 px-4 py-2 text-white">
-        登録
-      </button>
-    </form>
-    <br />
-          <p>
-        <Link href="/user/login">
-          ログイン画面に戻る
-        </Link>
-      </p>
-  </div>
-  </div>
-
-);
+  return (
+    <AuthFrame title="ユーザー登録">
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <label className="field">
+          ユーザー名
+          <input
+            type="text"
+            autoComplete="username"
+            value={user.name}
+            required
+            onChange={(e) => setUser({ ...user, name: e.target.value })}
+          />
+          <small>6～20文字</small>
+        </label>
+        <label className="field">
+          パスワード
+          <input
+            type="password"
+            autoComplete="new-password"
+            value={user.password}
+            required
+            onChange={(e) => setUser({ ...user, password: e.target.value })}
+          />
+          <small>8～20文字の英数字</small>
+        </label>
+        <button type="submit" className="btn-primary w-full">
+          登録
+        </button>
+      </form>
+      <Link href="/user/login" className="mt-6 inline-block py-2 font-semibold text-brand underline underline-offset-4 transition-colors hover:text-ink">
+        ログイン画面に戻る
+      </Link>
+    </AuthFrame>
+  );
 }
