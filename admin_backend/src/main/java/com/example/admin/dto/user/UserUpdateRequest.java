@@ -9,7 +9,7 @@ import lombok.Setter;
 @Getter
 @Setter
 public class UserUpdateRequest {
-	@Size(min = 6, max = 20, message = "ユーザー名は3～20文字で入力してください")
+	@Size(min = 6, max = 20, message = "ユーザー名は6～20文字で入力してください")
 	private String name;
 	
 	@Pattern(

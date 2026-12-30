@@ -69,12 +69,12 @@ export default function ReadAllTaskPage() {
           return;
         }
         await finishTask(token, id);
-        alert("完了しました");
+        alert("ステータスを変更しました");
         // 一覧を再取得
         await fetchTasks();
       } catch (error) {
         console.error(error);
-        alert("完了に失敗しました");
+        alert("ステータスの変更に失敗しました");
       }
     };
      const handleDelete = async (id: number) => {

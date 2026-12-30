@@ -52,6 +52,7 @@ export default function UpdateUserPage() {
             return;
           }
           await deleteUser(token);
+          localStorage.removeItem("token");
           alert("削除しました");
           router.push("/user/login");
         } catch (error) {

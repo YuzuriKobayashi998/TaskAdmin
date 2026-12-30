@@ -5,6 +5,8 @@ Wants=network-online.target
 
 [Service]
 User=taskadmin
+# 「今日」の判定を日本時間にする
+Environment=TZ=Asia/Tokyo
 WorkingDirectory=/opt/taskadmin/api
 # DBの接続先や秘密鍵。rootだけが読めるファイルに置き、Gitには含めない
 EnvironmentFile=/etc/taskadmin/api.env

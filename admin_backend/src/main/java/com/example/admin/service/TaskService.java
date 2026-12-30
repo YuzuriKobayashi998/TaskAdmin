@@ -1,10 +1,13 @@
 package com.example.admin.service;
 
+import java.time.LocalDate;
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.example.admin.dto.task.TaskCreateRequest;
 import com.example.admin.dto.task.TaskResponse;
@@ -45,6 +48,12 @@ public class TaskService {
 	    return response;
 	}
 	
+	private void checkDateOrder(LocalDate startDate, LocalDate endDate) {
+		if (endDate.isBefore(startDate)) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "終了日は開始日以降を入力してください");
+		}
+	}
+	
 	public List<TaskResponse> findAllByTaskCategoryIdAndCurrentUser(Long taskCategoryId) {
 		Authentication authentication =
 	            SecurityContextHolder.getContext().getAuthentication();
@@ -63,7 +72,7 @@ public class TaskService {
 	    Long userId = user.getId();
 	    
 		Task task = taskRepository.findByIdAndUser_IdAndDeletedFalse(id, userId)
-				.orElseThrow(() -> new RuntimeException("タスクが存在しません"));
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "タスクが存在しません"));
 		return convertToResponse(task);
 	}
 	
@@ -74,7 +83,8 @@ public class TaskService {
 	    Long userId = user.getId();
 	    TaskCategory taskCategory = taskCategoryRepository
 	            .findByIdAndUser_IdAndDeletedFalse(request.getTaskCategoryId(), userId)
-	            .orElseThrow(() -> new RuntimeException("タスクカテゴリが存在しません"));
+	            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "カテゴリが存在しません"));
+	    checkDateOrder(request.getStartDate(), request.getEndDate());
 	    Task task = new Task();
 	    task.setTitle(request.getTitle());
 	    task.setStartDate(request.getStartDate());
@@ -93,7 +103,7 @@ public class TaskService {
 		    User user = (User) authentication.getPrincipal();
 		    Long userId = user.getId();
 		Task task = taskRepository.findByIdAndUser_IdAndDeletedFalse (taskId, userId)
-				.orElseThrow(() -> new RuntimeException("タスクが存在しません"));
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "タスクが存在しません"));
 		if(request.getTitle() != null) {
 		    task.setTitle(request.getTitle());
 		}
@@ -109,6 +119,7 @@ public class TaskService {
 		if(request.getIsFinished() != null) {
 		    task.setFinished(request.getIsFinished());
 		}
+		checkDateOrder(task.getStartDate(), task.getEndDate());
 		taskRepository.save(task);
 		return convertToResponse(task);
 		
@@ -120,7 +131,7 @@ public class TaskService {
 		    User user = (User) authentication.getPrincipal();
 		    Long userId = user.getId();
 		Task task = taskRepository.findByIdAndUser_IdAndDeletedFalse (taskId, userId)
-				.orElseThrow(() -> new RuntimeException("タスクが存在しません"));
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "タスクが存在しません"));
 		task.setDeleted(true);
 		taskRepository.save(task);
 	}
@@ -131,7 +142,7 @@ public class TaskService {
 		    User user = (User) authentication.getPrincipal();
 		    Long userId = user.getId();
 		Task task = taskRepository.findByIdAndUser_IdAndDeletedFalse (taskId, userId)
-				.orElseThrow(() -> new RuntimeException("タスクが存在しません"));
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "タスクが存在しません"));
 		task.setFinished(!task.getFinished());
 		taskRepository.save(task);
 		return convertToResponse(task);

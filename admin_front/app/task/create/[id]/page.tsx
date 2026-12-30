@@ -6,6 +6,7 @@ import { TaskCreateRequest } from "@/app/types/task";
 import { createTask } from "@/app/services/taskApi";
 import { getTaskCategories } from "@/app/services/taskCategoryApi";
 import { TaskCategoryResponse } from "@/app/types/taskCategory";
+import { today } from "@/app/utils/date";
 
 export default function CreateTaskPage(){
     const router = useRouter();
@@ -26,7 +27,6 @@ const [categories, setCategories] = useState<TaskCategoryResponse[]>([]);
 useEffect(() => {
   const fetchCategories = async () => {
     const token = localStorage.getItem("token");
-    console.log(token);
     if (!token) return;
     const data = await getTaskCategories(token);
     setCategories(data);
@@ -55,12 +55,10 @@ const handleSubmit = async (
   }
 
     try {
-      console.log(task);
       const token = localStorage.getItem("token");
-      console.log("token", token);
       if(!token) {
         alert("ログインしてください");
-        router.push("user/login");
+        router.push("/user/login");
         return;
       }
         await createTask(token, task);
@@ -97,7 +95,7 @@ return (
         <input
         className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
           type="date"
-          min={new Date().toISOString().split("T")[0]}
+          min={today()}
           value={task.startDate}
           required
           onChange={(e) =>
@@ -113,7 +111,7 @@ return (
         <input
           className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
           type="date"
-          min={new Date().toISOString().split("T")[0]}
+          min={task.startDate || today()}
           value={task.endDate}
           required
           onChange={(e) =>

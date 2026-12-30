@@ -118,7 +118,6 @@ return (
         <input
           className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
           type="date"
-          min={new Date().toISOString().split("T")[0]}
           value={task.startDate}
           required
           onChange={(e) =>
@@ -134,7 +133,7 @@ return (
         <input
           className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
           type="date"
-          min={new Date().toISOString().split("T")[0]}
+          min={task.startDate}
           value={task.endDate}
           required
           onChange={(e) =>

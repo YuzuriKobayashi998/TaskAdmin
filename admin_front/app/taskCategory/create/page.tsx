@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { TaskCategoryCreateRequest } from "@/app/types/taskCategory";
 import { createTaskCategory } from "@/app/services/taskCategoryApi";
 import Link from "next/link";
+import { today } from "@/app/utils/date";
 
 export default function CreateUserPage(){
     const router = useRouter();
@@ -30,12 +31,11 @@ const handleSubmit = async (
   }
 
     try {
-      console.log(category);
       const token = localStorage.getItem("token");
 
       if(!token) {
         alert("ログインしてください");
-        router.push("user/login");
+        router.push("/user/login");
         return;
       }
         await createTaskCategory(token, category);
@@ -77,7 +77,7 @@ return (
         <input
           className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
           type="date"
-          min={new Date().toISOString().split("T")[0]}
+          min={today()}
           value={category.dueDate}
           required
           onChange={(e) =>

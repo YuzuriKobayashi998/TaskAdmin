@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 
@@ -50,7 +51,12 @@ public class JwtUtil {
      * JWTが有効か確認
      */
     public boolean validateToken(String token) {
-        return !getClaims(token).getExpiration().before(new Date());
+        try {
+            return !getClaims(token).getExpiration().before(new Date());
+        } catch (JwtException | IllegalArgumentException e) {
+            // 期限切れや改ざんされたトークンは、未ログインとして扱う
+            return false;
+        }
     }
 
     /**

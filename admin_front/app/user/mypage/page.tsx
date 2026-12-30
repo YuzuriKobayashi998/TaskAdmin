@@ -77,7 +77,7 @@ export default function Mypage() {
 
     //タスク削除処理のメソッド
     const handleDelete = async (id: number) => {
-  if (!confirm("このタスクを削除しますか？")) {
+  if (!confirm("このカテゴリを削除しますか？中のタスクも削除されます")) {
     return;
   }
   try {

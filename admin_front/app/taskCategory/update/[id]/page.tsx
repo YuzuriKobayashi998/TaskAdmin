@@ -33,7 +33,6 @@ export default function UpdateTaskPage() {
 
       try {
         const data = await getTaskCategoryById(token, id);
-        console.log(data);
         setCategory({
           title: data.title,
           description: data.description ?? "",
@@ -42,7 +41,7 @@ export default function UpdateTaskPage() {
         })
       } catch (error) {
         console.error(error);
-        alert("タスクの取得に失敗しました");
+        alert("カテゴリの取得に失敗しました");
       }
     }
 
@@ -75,7 +74,7 @@ export default function UpdateTaskPage() {
 
       await updateTaskCategory(token, id, category);
 
-      alert("タスクの更新が完了しました");
+      alert("カテゴリの更新が完了しました");
       router.push("/user/mypage");
     } catch (error: unknown) {
       console.error(error);
@@ -112,7 +111,6 @@ export default function UpdateTaskPage() {
         <input
           className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
           type="date"
-          min={new Date().toISOString().split("T")[0]}
           value={category.dueDate}
           required
           onChange={(e) =>

@@ -38,7 +38,7 @@ public class TaskCategoryController {
 	}
 	
 	@PutMapping("/{id}")
-	public TaskCategoryResponse update(@Valid @PathVariable Long id,@RequestBody TaskCategoryUpdateRequest request) {
+	public TaskCategoryResponse update(@PathVariable Long id, @Valid @RequestBody TaskCategoryUpdateRequest request) {
 		return taskCategoryService.update(id, request);
 	}
 	

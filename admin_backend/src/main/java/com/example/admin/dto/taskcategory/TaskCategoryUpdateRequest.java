@@ -2,7 +2,6 @@ package com.example.admin.dto.taskcategory;
 
 import java.time.LocalDate;
 
-import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -20,7 +19,7 @@ public class TaskCategoryUpdateRequest {
     
     private Boolean isFinished; // 大分類完了フラグ
     
-    @FutureOrPresent(message = "期限日は今日以降を入力してください")
+    //期限を過ぎたカテゴリも編集できるように、過去の日付を許す
     @NotNull(message = "期限日を入力してください")
     private LocalDate dueDate; 
 }

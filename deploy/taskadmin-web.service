@@ -5,6 +5,8 @@ Wants=network-online.target
 
 [Service]
 User=taskadmin
+# 「今日」の判定を日本時間にする
+Environment=TZ=Asia/Tokyo
 WorkingDirectory=/opt/taskadmin/src/admin_front
 Environment=NODE_ENV=production
 Environment=NEXT_TELEMETRY_DISABLED=1

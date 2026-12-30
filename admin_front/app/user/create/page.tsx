@@ -25,7 +25,6 @@ const handleSubmit = async (
     return;
   }
     try {
-      console.log(user);
         await createUser(user);
         alert("ユーザーを登録しました");
         //ユーザー登録が完了したらログイン画面に行く
