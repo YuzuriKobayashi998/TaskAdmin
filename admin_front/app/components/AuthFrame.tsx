@@ -3,9 +3,9 @@ const days = [
   { day: 12, className: "bg-white/15 text-white/70", done: true },
   { day: 15, className: "bg-white/15 text-white/70", done: true },
   { day: 18, className: "bg-sun text-ink", done: false },
-  { day: 21, className: "bg-white text-ink", done: false },
-  { day: 24, className: "bg-white text-ink", done: false },
-  { day: 30, className: "bg-white text-ink", done: false },
+  { day: 21, className: "bg-paper text-ink", done: false },
+  { day: 24, className: "bg-paper text-ink", done: false },
+  { day: 30, className: "bg-paper text-ink", done: false },
 ];
 
 export default function AuthFrame({ title, children }: { title: string; children: React.ReactNode }) {

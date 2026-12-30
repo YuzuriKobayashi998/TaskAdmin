@@ -71,7 +71,7 @@ const handleSubmit = async (
           ログイン
         </button>
       </form>
-      <Link href="/user/create" className="mt-6 inline-block py-2 font-semibold text-brand underline underline-offset-4">
+      <Link href="/user/create" className="mt-6 inline-block py-2 font-semibold text-brand underline underline-offset-4 transition-colors hover:text-ink">
         ユーザー登録はこちら
       </Link>
     </AuthFrame>

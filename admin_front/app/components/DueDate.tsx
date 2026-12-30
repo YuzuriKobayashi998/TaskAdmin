@@ -7,7 +7,7 @@ export default function DueDate({ date, isFinished }: Props) {
   const [, month, day] = date.split("-").map(Number);
   const rest = daysUntil(date);
 
-  let color = "bg-[#e9ebfc] text-brand-dark";
+  let color = "bg-brand-soft text-brand-dark";
   let label = `あと${rest}日`;
   if (isFinished) {
     color = "bg-[#ececf0] text-sub";

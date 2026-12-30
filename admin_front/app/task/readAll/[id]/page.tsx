@@ -151,7 +151,7 @@ export default function ReadAllTaskPage() {
             {sortedTasks.map((task) => (
               <li
                 key={task.id}
-                className="relative flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border border-line p-4"
+                className="relative flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border border-line bg-paper p-4 transition-colors hover:border-brand hover:bg-brand-soft"
               >
                 <DueDate date={task.endDate} isFinished={task.isFinished} />
                 <div className="min-w-0 flex-1 basis-40">
@@ -169,7 +169,7 @@ export default function ReadAllTaskPage() {
                   </button>
                   <button
                     type="button"
-                    className="btn px-3 hover:bg-[#ececf0]"
+                    className="btn-quiet px-3"
                     onClick={() => router.push(`/task/update/${task.id}`)}
                   >
                     編集

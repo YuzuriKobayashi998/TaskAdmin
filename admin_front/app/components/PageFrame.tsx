@@ -31,13 +31,13 @@ export default function PageFrame({ title, lead, action, narrow, children }: Pro
           <Link href="/user/mypage" className="mr-auto py-2 text-lg font-bold">
             TaskAdmin
           </Link>
-          <Link href="/user/update" className="rounded-md px-3 py-2.5 text-sm font-semibold hover:bg-white/15">
+          <Link href="/user/update" className="rounded-md px-3 py-2.5 text-sm font-semibold transition-colors hover:bg-white/25">
             ユーザー情報
           </Link>
           <button
             type="button"
             onClick={handleLogout}
-            className="cursor-pointer rounded-md px-3 py-2.5 text-sm font-semibold hover:bg-white/15"
+            className="cursor-pointer rounded-md px-3 py-2.5 text-sm font-semibold transition-colors hover:bg-white/25"
           >
             ログアウト
           </button>

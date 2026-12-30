@@ -78,7 +78,7 @@ export default function Notice() {
               type="button"
               aria-label="お知らせを閉じる"
               onClick={() => setMessage(null)}
-              className="size-11 shrink-0 cursor-pointer rounded-md text-xl hover:bg-white/15"
+              className="size-11 shrink-0 cursor-pointer rounded-md text-xl transition-colors hover:bg-white/25"
             >
               ×
             </button>
@@ -91,7 +91,7 @@ export default function Notice() {
         ref={dialog}
         onCancel={() => close(false)}
         aria-labelledby="question"
-        className="m-auto w-[min(26rem,calc(100%-2rem))] rounded-xl p-6 backdrop:bg-ink/60"
+        className="m-auto w-[min(26rem,calc(100%-2rem))] rounded-xl bg-paper p-6 backdrop:bg-ink/60"
       >
         <p id="question" className="text-lg font-semibold">
           {question?.text}

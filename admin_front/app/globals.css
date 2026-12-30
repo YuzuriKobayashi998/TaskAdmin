@@ -11,18 +11,20 @@
 
 /* 画面全体で使う色。ここを変えると全画面の色が変わる */
 @theme {
-  --color-brand: #2138e0;
-  --color-brand-dark: #1626a8;
-  --color-sun: #ffd23f;
-  --color-ink: #14151a;
-  --color-sub: #5b5e6b;
-  --color-line: #dcdde3;
-  --color-danger: #c9261a;
-  --color-danger-soft: #fdecea;
+  --color-brand: #5166bd;
+  --color-brand-dark: #3d4f9e;
+  --color-sun: #f5dc8c;
+  --color-ink: #2b2d36;
+  --color-sub: #5f6270;
+  --color-page: #f1f2f5;
+  --color-paper: #fafafc;
+  --color-brand-soft: #e3e7f5;
+  --color-line: #d5d7df;
+  --color-danger: #ab443d;
 }
 
 body {
-  background: #fff;
+  background: var(--color-page);
   color: var(--color-ink);
 }
 
@@ -31,20 +33,24 @@ body {
   .btn-primary,
   .btn-accent,
   .btn-plain,
-  .btn-danger {
+  .btn-danger,
+  .btn-quiet {
     @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-5 font-semibold whitespace-nowrap transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand;
   }
   .btn-primary {
     @apply bg-brand text-white hover:bg-brand-dark;
   }
   .btn-accent {
-    @apply bg-sun text-ink hover:bg-[#ffdf73] focus-visible:outline-white;
+    @apply bg-sun text-ink hover:bg-[#eccb62] focus-visible:outline-white;
   }
   .btn-plain {
-    @apply border border-line bg-white text-ink hover:border-ink;
+    @apply border border-line bg-paper text-ink hover:border-brand hover:bg-brand hover:text-white;
   }
   .btn-danger {
-    @apply text-danger hover:bg-danger-soft;
+    @apply text-danger hover:bg-danger hover:text-white;
+  }
+  .btn-quiet {
+    @apply text-ink hover:bg-brand hover:text-white;
   }
   .field {
     @apply block font-semibold;
@@ -52,12 +58,12 @@ body {
   .field input,
   .field select,
   .field textarea {
-    @apply mt-2 block min-h-12 w-full rounded-lg border border-[#8d909c] bg-white px-4 py-2.5 text-base font-normal focus:border-brand focus:outline-2 focus:outline-brand;
+    @apply mt-2 block min-h-12 w-full rounded-lg border border-[#8d909c] bg-paper px-4 py-2.5 text-base font-normal transition-colors hover:border-brand focus:border-brand focus:outline-2 focus:outline-brand;
   }
   .field small {
     @apply mt-1.5 block text-sm font-normal text-sub;
   }
   .select {
-    @apply min-h-11 rounded-lg border border-line bg-white px-3 font-semibold focus:outline-2 focus:outline-brand;
+    @apply min-h-11 rounded-lg border border-line bg-paper cursor-pointer px-3 font-semibold transition-colors hover:border-brand hover:bg-brand-soft focus:outline-2 focus:outline-brand;
   }
 }
