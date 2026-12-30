@@ -1,5 +1,7 @@
 "use client";
 
+import { ask, notify, notifyError } from "@/app/components/Notice";
+import PageFrame from "@/app/components/PageFrame";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -20,7 +22,7 @@ export default function UpdateUserPage() {
       const token = localStorage.getItem("token");
 
       if (!token) {
-        alert("ログインしてください");
+        notifyError("ログインしてください");
         router.push("/user/login");
         return;
       }
@@ -34,7 +36,7 @@ export default function UpdateUserPage() {
         });
       } catch (error) {
         console.error(error);
-        alert("ユーザー情報の取得に失敗しました");
+        notifyError("ユーザー情報の取得に失敗しました");
       }
     }
 
@@ -42,22 +44,22 @@ export default function UpdateUserPage() {
   }, [router]);
 
   const handleDelete = async () => {
-        if (!confirm("このユーザーを削除しますか？")) {
+        if (!(await ask("このユーザーを削除しますか？", "削除する"))) {
           return;
         }
         try {
           const token = localStorage.getItem("token");
           if (!token) {
-            alert("ログインしてください");
+            notifyError("ログインしてください");
             return;
           }
           await deleteUser(token);
           localStorage.removeItem("token");
-          alert("削除しました");
+          notify("削除しました");
           router.push("/user/login");
         } catch (error) {
           console.error(error);
-          alert("削除に失敗しました");
+          notifyError("削除に失敗しました");
         };
       };
 
@@ -67,95 +69,73 @@ export default function UpdateUserPage() {
   ) => {
     e.preventDefault();
     if (!user.name) {
-      alert("ユーザー名を入力してください");
+      notifyError("ユーザー名を入力してください");
       return;
     }
 
     const token = localStorage.getItem("token");
     if (!token) {
-      alert("ログインしてください");
+      notifyError("ログインしてください");
       router.push("/user/login");
       return;
     }
 
     try {
       await updateUser(user, token);
-      alert("ユーザー情報を更新しました");
+      notify("ユーザー情報を更新しました");
       localStorage.removeItem("token");
       router.push("/user/login");
     } catch (error: unknown) {
       console.error(error);
       if(error instanceof Error) {
-        alert(error.message);
+        notifyError(error.message);
       } else {
-        alert("ユーザー情報更新に失敗しました");
+        notifyError("ユーザー情報更新に失敗しました");
       }
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 py-10">
-      <div className="mx-auto max-w-2xl rounded-xl bg-white p-8 shadow-md">
-      <h1 className="mb-8 text-center text-4xl font-bold text-slate-700">ユーザー編集</h1>
-
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label className="font-medium text-slate-700">ユーザー名</label>
+    <PageFrame title="ユーザー編集" narrow>
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <label className="field">
+          ユーザー名
           <input
-          className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
             type="text"
+            autoComplete="username"
             value={user.name}
-            onChange={(e) =>
-              setUser({
-                ...user,
-                name: e.target.value,
-              })
-            }
+            onChange={(e) => setUser({ ...user, name: e.target.value })}
           />
-        </div>
-
-        <div>
-          <label className="font-medium text-slate-700">パスワード</label>
-          <br />
+          <small>6～20文字</small>
+        </label>
+        <label className="field">
+          パスワード
           <input
-          className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
             type="password"
-            placeholder="変更する場合のみ入力"
+            autoComplete="new-password"
             value={user.password}
-            onChange={(e) =>
-              setUser({
-                ...user,
-                password: e.target.value,
-              })
-            }
+            onChange={(e) => setUser({ ...user, password: e.target.value })}
           />
+          <small>変更する場合のみ、8～20文字の英数字で入力</small>
+        </label>
+        <p className="text-sub">更新すると、もう一度ログインが必要になります。</p>
+        <div className="flex flex-wrap gap-3 pt-2">
+          <button type="submit" className="btn-primary">
+            更新
+          </button>
+          <button type="button" className="btn-plain" onClick={() => router.push("/user/mypage")}>
+            戻る
+          </button>
         </div>
-
-        <br />
-
-        <button className="rounded bg-slate-500 px-4 py-2 text-white" type="submit">
-          更新
-        </button>
       </form>
-      <br />
-      <p>
-      <button
-        onClick={() => router.push("/user/mypage")}
-        className="rounded bg-slate-500 px-4 py-2 text-white"
-      >
-        戻る
-      </button>
-      <button
-          onClick={(e) => {
-            e.stopPropagation();
-            handleDelete();
-          }}
-          className="ml-4 rounded bg-red-500 px-4 py-2 text-white"
-        >
+
+      <section className="mt-14 border-t border-line pt-6">
+        <h2 className="text-lg font-bold">ユーザーの削除</h2>
+        <p className="mt-1 text-sub">削除すると、このユーザーではログインできなくなります。</p>
+        <button type="button" className="btn-danger mt-3 -ml-5" onClick={handleDelete}>
           ユーザー削除
         </button>
-      </p>
-    </div>
-    </div>
+      </section>
+    </PageFrame>
   );
 }

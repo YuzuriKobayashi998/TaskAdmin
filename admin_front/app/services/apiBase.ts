@@ -1,3 +1,5 @@
+import { notifyErrorAfterReload } from "../components/Notice";
+
 // APIの接続先。ビルド時に NEXT_PUBLIC_API_BASE_URL の値が埋め込まれる
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
@@ -27,7 +29,7 @@ export async function fetchWithAuth(
   });
   if (response.status === 401) {
     localStorage.removeItem("token");
-    alert("ログインの有効期限が切れました。もう一度ログインしてください");
+    notifyErrorAfterReload("ログインの有効期限が切れました。もう一度ログインしてください");
     window.location.href = "/user/login";
     // 画面が切り替わるまで、呼び出し元のエラー表示を出さない
     return new Promise(() => {});

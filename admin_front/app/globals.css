@@ -1,27 +1,63 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-geist-sans), "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* 画面全体で使う色。ここを変えると全画面の色が変わる */
+@theme {
+  --color-brand: #2138e0;
+  --color-brand-dark: #1626a8;
+  --color-sun: #ffd23f;
+  --color-ink: #14151a;
+  --color-sub: #5b5e6b;
+  --color-line: #dcdde3;
+  --color-danger: #c9261a;
+  --color-danger-soft: #fdecea;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #fff;
+  color: var(--color-ink);
 }
 
+@layer components {
+  .btn,
+  .btn-primary,
+  .btn-accent,
+  .btn-plain,
+  .btn-danger {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-5 font-semibold whitespace-nowrap transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand;
+  }
+  .btn-primary {
+    @apply bg-brand text-white hover:bg-brand-dark;
+  }
+  .btn-accent {
+    @apply bg-sun text-ink hover:bg-[#ffdf73] focus-visible:outline-white;
+  }
+  .btn-plain {
+    @apply border border-line bg-white text-ink hover:border-ink;
+  }
+  .btn-danger {
+    @apply text-danger hover:bg-danger-soft;
+  }
+  .field {
+    @apply block font-semibold;
+  }
+  .field input,
+  .field select,
+  .field textarea {
+    @apply mt-2 block min-h-12 w-full rounded-lg border border-[#8d909c] bg-white px-4 py-2.5 text-base font-normal focus:border-brand focus:outline-2 focus:outline-brand;
+  }
+  .field small {
+    @apply mt-1.5 block text-sm font-normal text-sub;
+  }
+  .select {
+    @apply min-h-11 rounded-lg border border-line bg-white px-3 font-semibold focus:outline-2 focus:outline-brand;
+  }
+}

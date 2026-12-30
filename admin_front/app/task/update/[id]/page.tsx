@@ -1,5 +1,7 @@
 "use client";
 
+import { notify, notifyError } from "@/app/components/Notice";
+import PageFrame from "@/app/components/PageFrame";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 
@@ -27,7 +29,7 @@ export default function UpdateTaskPage() {
       const token = localStorage.getItem("token");
 
       if (!token) {
-        alert("ログインしてください");
+        notifyError("ログインしてください");
         router.push("/user/login");
         return;
       }
@@ -44,7 +46,7 @@ export default function UpdateTaskPage() {
         })
       } catch (error) {
         console.error(error);
-        alert("タスクの取得に失敗しました");
+        notifyError("タスクの取得に失敗しました");
       }
     }
 
@@ -58,15 +60,15 @@ export default function UpdateTaskPage() {
     e.preventDefault();
 
     if (!task.title) {
-      alert("タイトルを入力してください");
+      notifyError("タイトルを入力してください");
       return;
     }
     if (!task.startDate) {
-      alert("開始日を入力してください");
+      notifyError("開始日を入力してください");
       return;
     }
     if (!task.priority) {
-      alert("優先度を入力してください");
+      notifyError("優先度を入力してください");
       return;
     }
 
@@ -74,105 +76,79 @@ export default function UpdateTaskPage() {
       const token = localStorage.getItem("token");
 
       if (!token) {
-        alert("ログインしてください");
+        notifyError("ログインしてください");
         router.push("/user/login");
         return;
       }
 
       await updateTask(token, id, task);
 
-      alert("タスクの更新が完了しました");
+      notify("タスクの更新が完了しました");
       router.push(`/task/readAll/${task.taskCategoryId}`);
     } catch (error: unknown) {
       console.error(error);
       if(error instanceof Error) {
-        alert(error.message);
+        notifyError(error.message);
       } else {
-        alert("タスク更新に失敗しました");
+        notifyError("タスク更新に失敗しました");
       }
     }
   };
 
-return (
-  <div className="min-h-screen bg-slate-100 py-10">
-    <div className="mx-auto max-w-2xl rounded-xl bg-white p-8 shadow-md">
-      <h1 className="text-2xl font-bold mb-4">タスク編集</h1>
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label className="block text-lg font-semibold text-slate-700">タスク名</label>
+  return (
+    <PageFrame title="タスク編集" narrow>
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <label className="field">
+          タスク名
           <input
-            className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
             type="text"
             value={task.title}
             required
-            onChange={(e) =>
-              setTask({
-              ...task,
-              title: e.target.value,
-            })
-          }
-        />
-      </div>
-      <div>
-        <label className="block text-lg font-semibold text-slate-700">開始日</label>
-        <input
-          className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
-          type="date"
-          value={task.startDate}
-          required
-          onChange={(e) =>
-            setTask({
-              ...task,
-              startDate: e.target.value,
-            })
-          }
-        />
-      </div>
-      <div>
-        <label className="block text-lg font-semibold text-slate-700">終了日</label>
-        <input
-          className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
-          type="date"
-          min={task.startDate}
-          value={task.endDate}
-          required
-          onChange={(e) =>
-            setTask({
-              ...task,
-              endDate: e.target.value,
-            })
-          }
-        />
-      </div>
-
-       <div >
-        <label className="block text-lg font-semibold text-slate-700">優先度</label>
-        <select
-          className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
-        value={task.priority}
-        onChange={(e) => 
-          setTask({
-            ...task,
-            priority: Number(e.target.value)
-          })
-        }
-        >
-          <option value={0}>選択してください</option>
-          <option value={1}>1</option>
-          <option value={2}>2</option>
-          <option value={3}>3</option>
-        </select>
-      </div>
-
-      <button type="submit" className="rounded bg-slate-500 px-4 py-2 text-white">
-        更新
-      </button>
-    </form>
-    <br />
-        <button type="button" onClick={() => router.back()} className="rounded bg-slate-500 px-4 py-2 text-white">
-          タスク一覧に戻る
-        </button>
-  </div>
-  </div>
-);
+            onChange={(e) => setTask({ ...task, title: e.target.value })}
+          />
+        </label>
+        <div className="grid gap-6 sm:grid-cols-2">
+          <label className="field">
+            開始日
+            <input
+              type="date"
+              value={task.startDate}
+              required
+              onChange={(e) => setTask({ ...task, startDate: e.target.value })}
+            />
+          </label>
+          <label className="field">
+            終了日
+            <input
+              type="date"
+              min={task.startDate}
+              value={task.endDate}
+              required
+              onChange={(e) => setTask({ ...task, endDate: e.target.value })}
+            />
+          </label>
+        </div>
+        <label className="field">
+          優先度
+          <select
+            value={task.priority}
+            onChange={(e) => setTask({ ...task, priority: Number(e.target.value) })}
+          >
+            <option value={0}>選択してください</option>
+            <option value={1}>1</option>
+            <option value={2}>2</option>
+            <option value={3}>3</option>
+          </select>
+        </label>
+        <div className="flex flex-wrap gap-3 pt-2">
+          <button type="submit" className="btn-primary">
+            更新
+          </button>
+          <button type="button" className="btn-plain" onClick={() => router.back()}>
+            タスク一覧に戻る
+          </button>
+        </div>
+      </form>
+    </PageFrame>
+  );
 }

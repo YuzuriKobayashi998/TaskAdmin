@@ -1,10 +1,11 @@
 "use client";
 
+import { notify, notifyError } from "@/app/components/Notice";
+import PageFrame from "@/app/components/PageFrame";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { TaskCategoryCreateRequest } from "@/app/types/taskCategory";
 import { createTaskCategory } from "@/app/services/taskCategoryApi";
-import Link from "next/link";
 import { today } from "@/app/utils/date";
 
 export default function CreateUserPage(){
@@ -22,11 +23,11 @@ const handleSubmit = async (
     e.preventDefault();
     //入力チェック
       if (!category.title) {
-    alert("タイトルを入力してください");
+    notifyError("タイトルを入力してください");
     return;
   }
         if (!category.dueDate) {
-    alert("期限日を入力してください");
+    notifyError("期限日を入力してください");
     return;
   }
 
@@ -34,83 +35,65 @@ const handleSubmit = async (
       const token = localStorage.getItem("token");
 
       if(!token) {
-        alert("ログインしてください");
+        notifyError("ログインしてください");
         router.push("/user/login");
         return;
       }
         await createTaskCategory(token, category);
-        alert("カテゴリの登録が完了しました");
+        notify("カテゴリの登録が完了しました");
         //ユーザー登録が完了したらログイン画面に行く
         router.push("/user/mypage")
     } catch(error:unknown) {
         console.error(error);
         if(error instanceof Error) {
-            alert(error.message);
+            notifyError(error.message);
         } else {
-            alert("カテゴリ登録に失敗しました");
+            notifyError("カテゴリ登録に失敗しました");
         }
     }
 };
 
-return (
-  <div className="min-h-screen bg-slate-100 py-10">
-    <div className="mx-auto max-w-2xl rounded-xl bg-white p-8 shadow-md">
-      <h1 className="text-2xl font-bold mb-4">カテゴリ登録</h1>
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label className="block text-lg font-semibold text-slate-700">カテゴリ名</label>  
-        <input
-          className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
-          type="text"
-          value={category.title}
-          required
-          onChange={(e) =>
-            setCategory({
-              ...category,
-              title: e.target.value,
-            })
-          }
-        />
-      </div>
-      <div>
-        <label className="block text-lg font-semibold text-slate-700">期限日</label>
-        <input
-          className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
-          type="date"
-          min={today()}
-          value={category.dueDate}
-          required
-          onChange={(e) =>
-            setCategory({
-              ...category,
-              dueDate: e.target.value,
-            })
-          }
-        />
-      </div>
-      <div>
-        <label className="block text-lg font-semibold text-slate-700">コメント</label>  
-        <textarea
-          className="mb-2 w-full rounded-lg border border-slate-300 p-3 focus:border-sky-500 focus:outline-none"
-          value={category.description}
-          onChange={(e) =>
-            setCategory({
-              ...category,
-              description: e.target.value,
-            })
-          }
-        />
-      </div>
-      <button  type="submit" className="rounded bg-slate-500 px-4 py-2 text-white">
-        作成
-      </button>
-    </form>
-      <p>
-        <Link href="/user/mypage">
-          戻る
-        </Link>
-      </p>
-  </div>
-</div>
-);
+  return (
+    <PageFrame title="カテゴリ登録" narrow>
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <label className="field">
+          カテゴリ名
+          <input
+            type="text"
+            value={category.title}
+            required
+            onChange={(e) => setCategory({ ...category, title: e.target.value })}
+          />
+          <small>20文字以内</small>
+        </label>
+        <label className="field">
+          期限日
+          <input
+            type="date"
+            min={today()}
+            value={category.dueDate}
+            required
+            onChange={(e) => setCategory({ ...category, dueDate: e.target.value })}
+          />
+        </label>
+        <label className="field">
+          コメント
+          <textarea
+            rows={4}
+            value={category.description}
+            onChange={(e) => setCategory({ ...category, description: e.target.value })}
+          />
+          <small>100文字以内</small>
+        </label>
+        <div className="flex flex-wrap gap-3 pt-2">
+          <button type="submit" className="btn-primary">
+            作成
+          </button>
+          <button type="button" className="btn-plain" onClick={() => router.push("/user/mypage")}>
+            戻る
+          </button>
+        </div>
+      </form>
+    </PageFrame>
+  );
 }
