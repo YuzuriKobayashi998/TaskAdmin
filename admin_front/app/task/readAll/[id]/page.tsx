@@ -3,6 +3,8 @@
 import { ask, notify, notifyError } from "@/app/components/Notice";
 import DueDate from "@/app/components/DueDate";
 import PageFrame from "@/app/components/PageFrame";
+import SearchBox from "@/app/components/SearchBox";
+import TaskDialog from "@/app/components/TaskDialog";
 import { deleteTask, finishTask } from "@/app/services/taskApi";
 import { useEffect, useState, useCallback } from "react"
 import { useParams } from "next/navigation"
@@ -11,6 +13,7 @@ import { TaskResponse } from "@/app/types/task"
 import { getTasksByCategory } from "@/app/services/taskApi"
 import { getTaskCategoryById } from "@/app/services/taskCategoryApi"
 import { formatDate } from "@/app/utils/date"
+import { matches } from "@/app/utils/search"
 
 export default function ReadAllTaskPage() {
   const router = useRouter();
@@ -22,7 +25,10 @@ export default function ReadAllTaskPage() {
     const [isLoaded, setIsLoaded] = useState(false);
     const [sortOrder, setSortOrder] = useState("asc");
     const [sortType, setSortType] = useState("dueDate");
-    const sortedTasks = [...tasks].sort((a, b) => {
+    const [query, setQuery] = useState("");
+    // 開いている入力画面。"new"は登録、タスクならその編集、nullは閉じている
+    const [editing, setEditing] = useState<TaskResponse | "new" | null>(null);
+    const sortedTasks = tasks.filter((task) => matches(query, task.title)).sort((a, b) => {
           // 完了済みを最後にする
           if (a.isFinished !== b.isFinished) {
             return a.isFinished ? 1 : -1;
@@ -113,7 +119,7 @@ export default function ReadAllTaskPage() {
       title={categoryTitle || "タスク一覧"}
       lead={isLoaded && <p>{`未完了 ${openCount}件、完了 ${tasks.length - openCount}件`}</p>}
       action={
-        <button type="button" className="btn-accent" onClick={() => router.push(`/task/create/${categoryId}`)}>
+        <button type="button" className="btn-accent" onClick={() => setEditing("new")}>
           タスク作成
         </button>
       }
@@ -128,6 +134,7 @@ export default function ReadAllTaskPage() {
       {tasks.length > 0 && (
         <>
           <div className="mb-5 flex flex-wrap items-center gap-2">
+            <SearchBox label="タスクを検索" value={query} onChange={setQuery} />
             <select
               aria-label="並び替えの項目"
               className="select"
@@ -147,6 +154,9 @@ export default function ReadAllTaskPage() {
               <option value="desc">降順</option>
             </select>
           </div>
+          {sortedTasks.length === 0 && (
+            <p className="py-10 text-center text-sub">「{query}」に合うタスクはありません。</p>
+          )}
           <ul className="space-y-3">
             {sortedTasks.map((task) => (
               <li
@@ -170,7 +180,7 @@ export default function ReadAllTaskPage() {
                   <button
                     type="button"
                     className="btn-quiet px-3"
-                    onClick={() => router.push(`/task/update/${task.id}`)}
+                    onClick={() => setEditing(task)}
                   >
                     編集
                   </button>
@@ -187,6 +197,19 @@ export default function ReadAllTaskPage() {
       <button type="button" className="btn-plain mt-8" onClick={() => router.push("/user/mypage")}>
         戻る
       </button>
+
+      {editing && (
+        <TaskDialog
+          categoryId={categoryId}
+          task={editing === "new" ? undefined : editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            notify(editing === "new" ? "タスクの登録が完了しました" : "タスクの更新が完了しました");
+            setEditing(null);
+            fetchTasks();
+          }}
+        />
+      )}
     </PageFrame>
   );
 }

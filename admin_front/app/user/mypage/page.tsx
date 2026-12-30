@@ -3,19 +3,25 @@
 import { ask, notify, notifyError } from "@/app/components/Notice";
 import DueDate from "@/app/components/DueDate";
 import PageFrame from "@/app/components/PageFrame";
+import SearchBox from "@/app/components/SearchBox";
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useState, useCallback } from "react"
 import { deleteTaskCategory, finishTaskCategory } from "@/app/services/taskCategoryApi"
 import { getTaskCategories } from "@/app/services/taskCategoryApi"
+import { getTasks } from "@/app/services/taskApi"
+import { TaskResponse } from "@/app/types/task"
 import { TaskCategoryResponse } from "@/app/types/taskCategory"
+import { matches } from "@/app/utils/search"
 
 
 export default function Mypage() {
     const [categories, setCategories] = useState<TaskCategoryResponse[]>([]);
+    const [tasks, setTasks] = useState<TaskResponse[]>([]);
+    const [query, setQuery] = useState("");
     const [isLoaded, setIsLoaded] = useState(false);
     const [sortOrder, setSortOrder] = useState("asc");
-    const sortedCategories = [...categories].sort((a, b) => {
+    const sortedCategories = categories.filter((category) => matches(query, category.title, category.description)).sort((a, b) => {
           // 完了済みを最後にする
           if (a.isFinished !== b.isFinished) {
             return a.isFinished ? 1 : -1;
@@ -41,8 +47,12 @@ export default function Mypage() {
         return;
       }
       try {
-        const data = await getTaskCategories(token);
-        setCategories(data);
+        const [categoryList, taskList] = await Promise.all([
+          getTaskCategories(token),
+          getTasks(token),
+        ]);
+        setCategories(categoryList);
+        setTasks(taskList);
         setIsLoaded(true);
       } catch (error) {
         console.error(error);
@@ -97,6 +107,8 @@ export default function Mypage() {
   }
 };
 
+  // 検索しているときだけ、すべてのカテゴリのタスクからも探す
+  const foundTasks = query.trim() ? tasks.filter((task) => matches(query, task.title)) : [];
   const openCount = categories.filter((category) => !category.isFinished).length;
 
   return (
@@ -119,6 +131,7 @@ export default function Mypage() {
       {categories.length > 0 && (
         <>
           <div className="mb-5 flex flex-wrap items-center gap-2">
+            <SearchBox label="カテゴリとタスクを検索" value={query} onChange={setQuery} />
             <span className="font-semibold">期限日順</span>
             <select
               aria-label="昇順か降順か"
@@ -130,6 +143,9 @@ export default function Mypage() {
               <option value="desc">降順</option>
             </select>
           </div>
+          {sortedCategories.length === 0 && foundTasks.length === 0 && (
+            <p className="py-10 text-center text-sub">「{query}」に合うカテゴリやタスクはありません。</p>
+          )}
           <ul className="space-y-3">
             {sortedCategories.map((category) => (
               <li
@@ -163,6 +179,27 @@ export default function Mypage() {
               </li>
             ))}
           </ul>
+          {foundTasks.length > 0 && (
+            <section className="mt-10">
+              <h2 className="mb-3 text-xl font-bold">見つかったタスク</h2>
+              <ul className="space-y-3">
+                {foundTasks.map((task) => (
+                  <li key={task.id}>
+                    <Link
+                      href={`/task/readAll/${task.taskCategory.id}`}
+                      className="flex items-center gap-5 rounded-xl border border-line bg-paper p-4 transition-colors hover:border-brand hover:bg-brand-soft"
+                    >
+                      <DueDate date={task.endDate} isFinished={task.isFinished} />
+                      <span className="min-w-0">
+                        <span className="block text-lg font-bold break-words">{task.title}</span>
+                        <span className="mt-1 block text-sub">{task.taskCategory.title}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </>
       )}
     </PageFrame>

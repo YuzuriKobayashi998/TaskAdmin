@@ -2,6 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { getMyUser } from "@/app/services/userApi";
+
+// 画面を移るたびに名前が消えて見えないように、取得した名前を覚えておく
+let lastUser = { token: "", name: "" };
 
 type Props = {
   title: string;
@@ -19,25 +24,48 @@ export default function PageFrame({ title, lead, action, narrow, children }: Pro
   const router = useRouter();
   const width = narrow ? "max-w-xl" : "max-w-4xl";
 
+  const [userName, setUserName] = useState(lastUser.name);
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token || token === lastUser.token) return;
+    getMyUser(token)
+      .then(({ name }) => {
+        lastUser = { token, name };
+        setUserName(name);
+      })
+      // 名前を出せないだけで操作はできるので、お知らせは出さない
+      .catch(console.error);
+  }, []);
+
   const handleLogout = () => {
     localStorage.removeItem("token");
+    lastUser = { token: "", name: "" };
     router.push("/user/login");
   };
 
   return (
     <div className="flex min-h-screen flex-col">
       <header className="bg-brand text-white">
-        <nav className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-1 px-5 py-3">
+        <nav className="mx-auto flex max-w-4xl items-center gap-x-1 px-5 py-3">
           <Link href="/user/mypage" className="mr-auto py-2 text-lg font-bold">
             TaskAdmin
           </Link>
-          <Link href="/user/update" className="rounded-md px-3 py-2.5 text-sm font-semibold transition-colors hover:bg-white/25">
-            ユーザー情報
+          <Link
+            href="/user/update"
+            title="ユーザー情報を変更する"
+            className="flex min-w-0 items-center gap-2 rounded-md px-2 py-2 text-sm sm:px-3 font-semibold transition-colors hover:bg-white/25"
+          >
+            <svg aria-hidden viewBox="0 0 24 24" className="size-6 shrink-0 fill-current">
+              <circle cx="12" cy="8" r="4.5" />
+              <path d="M3 21c0-5 4-7.5 9-7.5s9 2.5 9 7.5z" />
+            </svg>
+            <span className="max-w-28 truncate sm:max-w-60">{userName || "ユーザー情報"}</span>
           </Link>
           <button
             type="button"
             onClick={handleLogout}
-            className="cursor-pointer rounded-md px-3 py-2.5 text-sm font-semibold transition-colors hover:bg-white/25"
+            className="shrink-0 cursor-pointer rounded-md px-2 py-2.5 sm:px-3 text-sm font-semibold transition-colors hover:bg-white/25"
           >
             ログアウト
           </button>

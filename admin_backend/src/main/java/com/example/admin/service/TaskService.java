@@ -54,6 +54,15 @@ public class TaskService {
 		}
 	}
 	
+	public List<TaskResponse> findAllByCurrentUser() {
+		Authentication authentication =
+	            SecurityContextHolder.getContext().getAuthentication();
+	    User user = (User) authentication.getPrincipal();
+		return taskRepository.findByUser_IdAndDeletedFalse(user.getId()).stream()
+				.map(this::convertToResponse)
+				.toList();
+	}
+	
 	public List<TaskResponse> findAllByTaskCategoryIdAndCurrentUser(Long taskCategoryId) {
 		Authentication authentication =
 	            SecurityContextHolder.getContext().getAuthentication();
