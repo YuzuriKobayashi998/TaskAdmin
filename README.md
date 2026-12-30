@@ -1,0 +1,105 @@
+# TaskAdmin
+
+カテゴリごとにタスクを管理するWebアプリです。Next.jsの画面とSpring BootのAPIを、AWS上に構築した環境へデプロイしました。
+
+- **公開URL:** https://d3lor5u9eebkhe.cloudfront.net/user/login
+- **公開期間:** 2026年12月30日から約2週間(学習目的のため、終了後はAWS上のリソースを削除します)
+
+## 主な機能
+
+- ユーザー登録、ログイン、ユーザー情報の変更と削除
+- カテゴリの作成、編集、完了、削除
+- カテゴリごとのタスクの作成、編集、完了、削除(優先度と期限つき)
+
+## 使用技術
+
+| 分野 | 技術 |
+| --- | --- |
+| フロントエンド | TypeScript、React 19、Next.js 16、Tailwind CSS 4 |
+| バックエンド | Java 17、Spring Boot 3.5、Spring Security、JWT |
+| データベース | MySQL 8.4(Amazon RDS) |
+| インフラ | AWS(CloudFront、EC2、RDS、VPC、IAM、Systems Manager)、nginx、systemd |
+
+## AWSの構成
+
+```mermaid
+flowchart TB
+    user["利用者のブラウザ"]
+    cf["CloudFront"]
+    subgraph vpc["VPC(東京リージョン)"]
+        subgraph public["パブリックサブネット"]
+            subgraph ec2["EC2(Amazon Linux 2023)"]
+                nginx["nginx :80"]
+                web["Next.js :3000"]
+                api["Spring Boot :8080"]
+            end
+        end
+        subgraph private["プライベートサブネット"]
+            rds[("RDS for MySQL")]
+        end
+    end
+    user -->|HTTPS| cf
+    cf -->|HTTP| nginx
+    nginx -->|"/api/ 以外"| web
+    nginx -->|"/api/"| api
+    api -->|"TLS :3306"| rds
+```
+
+### 構成のねらい
+
+- **入口をCloudFrontに絞る:** EC2のセキュリティグループは、CloudFrontからの80番だけを許可しています。利用者との通信はHTTPSです。
+- **データベースを外に出さない:** RDSはプライベートサブネットに置き、EC2のセキュリティグループからの3306番だけを許可しています。
+- **SSHを開けない:** サーバーにはSystems ManagerのSession Managerで接続するため、22番ポートも鍵ファイルも使いません。
+- **秘密の値をコードに書かない:** DBのパスワードとJWTの秘密鍵は、EC2上のrootだけが読めるファイルに置いています。
+- **費用を抑える:** NATゲートウェイを使わず、RDSはシングルAZにしました。概算は1日約1.5ドルで、予算アラートも設定しています。
+
+## つまずいた点と解決方法
+
+| 起きたこと | 原因 | 対応 |
+| --- | --- | --- |
+| RDSに作成済みのセキュリティグループを設定できない | RDSを別のVPCに作っていた | 正しいVPCとサブネットグループを選んで作り直した |
+| サーバー内の動作確認が404になる | nginxの設定がIPv4だけで、`localhost`がIPv6で解決されていた | IPv6でも受けるように設定を追加した |
+| EC2を再開すると公開URLが開かなくなる | 停止と起動でEC2のパブリックDNSが変わる | CloudFrontのオリジンを新しい値に更新した |
+
+## 今後の改善点
+
+- CloudFrontとEC2の間もHTTPSにする
+- DBのパスワードをSecrets Managerで管理し、自動で更新する
+- EC2とRDSを複数のアベイラビリティーゾーンに置き、片方が止まっても動くようにする
+- インフラをTerraformなどでコード化し、GitHub Actionsで自動デプロイする
+
+## ローカルで動かす
+
+必要なもの: Java 17、Node.js 20.9以上、MySQL
+
+1. MySQLで `CREATE DATABASE taskadmin;` を実行する
+2. APIを起動する
+
+   ```bash
+   cd admin_backend
+   cp .env.example .env   # DBの設定と、JWT_SECRET(openssl rand -hex 32 の値)を書く
+   ./mvnw spring-boot:run
+   ```
+
+3. 別のターミナルで画面を起動し、http://localhost:3000/user/login を開く
+
+   ```bash
+   cd admin_front
+   npm ci
+   npm run dev
+   ```
+
+## EC2へのデプロイ
+
+Amazon Linux 2023のEC2で、次を実行します。初回だけ、RDSの接続先とパスワードを聞かれます。2回目以降は、最新の `main` を取り込んで入れ直します。
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/YuzuriKobayashi998/TaskAdmin/main/deploy/setup.sh -o setup.sh
+sudo bash setup.sh
+```
+
+初回は、公開URLを `/etc/taskadmin/api.env` の `CORS_ALLOWED_ORIGINS` に設定し、`sudo systemctl restart taskadmin-api` を実行します。
+
+## 開発の進め方
+
+AWSの構築と運用は自分で行い、公開に向けたコードの修正、デプロイ用スクリプト、READMEの下書きにはClaude Codeを使いました。
