@@ -2,7 +2,7 @@ import { LoginRequest } from "../types/login";
 
 import { UserResponse } from "../types/user";
 
-import { API_BASE_URL } from "./apiBase";
+import { API_BASE_URL, getErrorMessage } from "./apiBase";
 
 const API_URL = `${API_BASE_URL}/auth/login`;
 export async function login(
@@ -16,7 +16,7 @@ export async function login(
     body: JSON.stringify(loginRequest),
   });
   if (!response.ok) {
-    throw new Error("ユーザー名またはパスワードが違います");
+    throw new Error(await getErrorMessage(response, "ログインに失敗しました"));
   }
   const data: UserResponse = await response.json();
   return data;
