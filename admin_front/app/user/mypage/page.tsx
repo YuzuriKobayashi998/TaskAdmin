@@ -2,6 +2,7 @@
 
 import { ask, notify, notifyError } from "@/app/components/Notice";
 import DueDate from "@/app/components/DueDate";
+import DueSoonTasks from "@/app/components/DueSoonTasks";
 import PageFrame from "@/app/components/PageFrame";
 import SearchBox from "@/app/components/SearchBox";
 import Link from "next/link"
@@ -9,7 +10,7 @@ import { useRouter } from "next/navigation"
 import { useEffect, useState, useCallback } from "react"
 import { deleteTaskCategory, finishTaskCategory } from "@/app/services/taskCategoryApi"
 import { getTaskCategories } from "@/app/services/taskCategoryApi"
-import { getTasks } from "@/app/services/taskApi"
+import { finishTask, getTasks } from "@/app/services/taskApi"
 import { TaskResponse } from "@/app/types/task"
 import { TaskCategoryResponse } from "@/app/types/taskCategory"
 import { matches } from "@/app/utils/search"
@@ -86,6 +87,28 @@ export default function Mypage() {
       }
     };
 
+    //期限が近いタスクを完了にするメソッド
+    const handleFinishTask = async (id: number) => {
+      if (!(await ask("このタスクを完了にしますか？", "完了にする"))) {
+        return;
+      }
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) {
+          notifyError("ログインしてください");
+          router.push("/user/login");
+          return;
+        }
+        await finishTask(token, id);
+        notify("タスクを完了にしました");
+        // 一覧を再取得
+        await fetchCategories();
+      } catch (error) {
+        console.error(error);
+        notifyError("ステータスの変更に失敗しました");
+      }
+    };
+
     //タスク削除処理のメソッド
     const handleDelete = async (id: number) => {
   if (!(await ask("このカテゴリを削除しますか？中のタスクも削除されます", "削除する"))) {
@@ -109,6 +132,9 @@ export default function Mypage() {
 
   // 検索しているときだけ、すべてのカテゴリのタスクからも探す
   const foundTasks = query.trim() ? tasks.filter((task) => matches(query, task.title)) : [];
+  // 完了にしたカテゴリの中のタスクは、期限が近いタスクに出さない
+  const finishedCategoryIds = new Set(categories.filter((category) => category.isFinished).map((category) => category.id));
+  const activeTasks = tasks.filter((task) => !finishedCategoryIds.has(task.taskCategory.id));
   const openCount = categories.filter((category) => !category.isFinished).length;
 
   return (
@@ -130,8 +156,13 @@ export default function Mypage() {
 
       {categories.length > 0 && (
         <>
-          <div className="mb-5 flex flex-wrap items-center gap-2">
+          <div className="mb-8">
             <SearchBox label="カテゴリとタスクを検索" value={query} onChange={setQuery} />
+          </div>
+          {/* 検索中は、検索の結果だけを見せる */}
+          {!query.trim() && <DueSoonTasks tasks={activeTasks} onFinish={handleFinishTask} />}
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <h2 className="mr-auto text-xl font-bold">カテゴリ</h2>
             <span className="font-semibold">期限日順</span>
             <select
               aria-label="昇順か降順か"
@@ -154,11 +185,11 @@ export default function Mypage() {
               >
                 <DueDate date={category.dueDate} isFinished={category.isFinished} />
                 <div className="min-w-0 flex-1 basis-40">
-                  <h2 className={`text-lg font-bold break-words ${category.isFinished ? "text-sub line-through" : ""}`}>
+                  <h3 className={`text-lg font-bold break-words ${category.isFinished ? "text-sub line-through" : ""}`}>
                     <Link href={`/task/readAll/${category.id}`} className="after:absolute after:inset-0 after:rounded-xl">
                       {category.title}
                     </Link>
-                  </h2>
+                  </h3>
                   {category.description && <p className="mt-1 text-sub break-words">{category.description}</p>}
                 </div>
                 <div className="relative z-10 ml-auto flex flex-wrap justify-end gap-1">
