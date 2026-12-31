@@ -1,0 +1,345 @@
+# TaskAdminを動かすAWS環境一式(CloudFormation)
+# 使い方: docs/cloudformation.md
+AWSTemplateFormatVersion: '2010-09-09'
+Description: TaskAdmin - VPC, EC2, RDS for MySQL and CloudFront
+
+Parameters:
+  InstanceType:
+    Type: String
+    Default: t3.small
+    AllowedValues: [t3.small, t3.medium]
+    Description: EC2 instance type
+  # スタックを更新したときに新しいAMIが出ていると、EC2は作り直される(データはRDSにあるので残る)
+  AmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+    Description: Latest Amazon Linux 2023 image. Do not change
+  CloudFrontPrefixListId:
+    Type: String
+    Default: pl-58a04531
+    Description: Managed prefix list com.amazonaws.global.cloudfront.origin-facing (Tokyo)
+
+Resources:
+  # ---- ネットワーク ----
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.0.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-vpc
+
+  PublicSubnet1:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [0, !GetAZs '']
+      CidrBlock: 10.0.0.0/24
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-public1
+
+  PublicSubnet2:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [1, !GetAZs '']
+      CidrBlock: 10.0.1.0/24
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-public2
+
+  PrivateSubnet1:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [0, !GetAZs '']
+      CidrBlock: 10.0.10.0/24
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-private1
+
+  PrivateSubnet2:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [1, !GetAZs '']
+      CidrBlock: 10.0.11.0/24
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-private2
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-igw
+
+  InternetGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+
+  # インターネットへの経路は、パブリックサブネットだけに付ける
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-public
+
+  PublicRoute:
+    Type: AWS::EC2::Route
+    DependsOn: InternetGatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  PublicSubnet1Route:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      SubnetId: !Ref PublicSubnet1
+
+  PublicSubnet2Route:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      SubnetId: !Ref PublicSubnet2
+
+  PrivateRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-private
+
+  PrivateSubnet1Route:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable
+      SubnetId: !Ref PrivateSubnet1
+
+  PrivateSubnet2Route:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable
+      SubnetId: !Ref PrivateSubnet2
+
+  # ---- 通信の許可 ----
+  WebSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: HTTP from CloudFront only
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - Description: HTTP from CloudFront
+          IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          SourcePrefixListId: !Ref CloudFrontPrefixListId
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-web-sg
+
+  DbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: MySQL from the web server only
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - Description: MySQL from the web server
+          IpProtocol: tcp
+          FromPort: 3306
+          ToPort: 3306
+          SourceSecurityGroupId: !Ref WebSecurityGroup
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-db-sg
+
+  # ---- データベース ----
+  # パスワードはAWSが自動で作る。テンプレートにも画面にも出ない
+  DbPassword:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Description: TaskAdmin RDS master password
+      GenerateSecretString:
+        PasswordLength: 32
+        ExcludePunctuation: true
+
+  DbSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: TaskAdmin private subnets
+      SubnetIds:
+        - !Ref PrivateSubnet1
+        - !Ref PrivateSubnet2
+
+  Database:
+    Type: AWS::RDS::DBInstance
+    # スタックを削除すると、データも消える(学習用なのでスナップショットの料金を残さない)
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      Engine: mysql
+      EngineVersion: '8.4'
+      DBInstanceClass: db.t4g.micro
+      AllocatedStorage: '20'
+      StorageType: gp3
+      StorageEncrypted: true
+      MasterUsername: admin
+      MasterUserPassword: !Sub '{{resolve:secretsmanager:${DbPassword}:SecretString}}'
+      DBSubnetGroupName: !Ref DbSubnetGroup
+      VPCSecurityGroups:
+        - !Ref DbSecurityGroup
+      PubliclyAccessible: false
+      MultiAZ: false
+      BackupRetentionPeriod: 1
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-database
+
+  # ---- サーバー ----
+  # Session Managerでの接続と、DBのパスワードの読み取りだけを許可する
+  ServerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+        - PolicyName: read-db-password
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref DbPassword
+
+  ServerInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+        - !Ref ServerRole
+
+  # 固定のIPアドレス。EC2を止めて起動し直しても、CloudFrontの接続先を直さなくてよい
+  ServerIp:
+    Type: AWS::EC2::EIP
+    DependsOn: InternetGatewayAttachment
+    Properties:
+      Domain: vpc
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-server
+
+  Server:
+    Type: AWS::EC2::Instance
+    DependsOn:
+      - PublicRoute
+      - PublicSubnet1Route
+    # アプリの起動まで終わったとEC2から連絡が来たら、作成成功とする
+    CreationPolicy:
+      ResourceSignal:
+        Count: 1
+        Timeout: PT40M
+    Properties:
+      ImageId: !Ref AmiId
+      InstanceType: !Ref InstanceType
+      SubnetId: !Ref PublicSubnet1
+      SecurityGroupIds:
+        - !Ref WebSecurityGroup
+      IamInstanceProfile: !Ref ServerInstanceProfile
+      MetadataOptions:
+        HttpTokens: required
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs:
+            VolumeSize: 20
+            VolumeType: gp3
+            Encrypted: true
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-server
+      # 最初の起動のときに1回だけ動く。記録は /var/log/cloud-init-output.log
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euo pipefail
+          trap '/opt/aws/bin/cfn-signal -e $? --stack ${AWS::StackName} --resource Server --region ${AWS::Region}' EXIT
+
+          db_password=$(aws secretsmanager get-secret-value --region ${AWS::Region} \
+            --secret-id ${DbPassword} --query SecretString --output text)
+          jwt_secret=$(openssl rand -hex 32)
+
+          # 設定ファイルを先に置くと、setup.shは質問をせずに進む
+          mkdir -p /etc/taskadmin
+          (
+            umask 077
+            cat > /etc/taskadmin/api.env <<ENV
+          DB_URL=jdbc:mysql://${Database.Endpoint.Address}:3306/taskadmin?sslMode=REQUIRED&createDatabaseIfNotExist=true
+          DB_USERNAME=admin
+          DB_PASSWORD=$db_password
+          JWT_SECRET=$jwt_secret
+          CORS_ALLOWED_ORIGINS=https://${Distribution.DomainName}
+          SERVER_ADDRESS=127.0.0.1
+          ENV
+          )
+
+          curl -fsSL --retry 5 https://raw.githubusercontent.com/YuzuriKobayashi998/TaskAdmin/main/deploy/setup.sh \
+            -o /root/taskadmin-setup.sh
+          bash /root/taskadmin-setup.sh
+
+  ServerIpAssociation:
+    Type: AWS::EC2::EIPAssociation
+    Properties:
+      AllocationId: !GetAtt ServerIp.AllocationId
+      InstanceId: !Ref Server
+
+  # ---- 公開の入口 ----
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: TaskAdmin
+        HttpVersion: http2
+        Origins:
+          - Id: server
+            # 固定IPに対応するホスト名。例: ec2-203-0-113-1.ap-northeast-1.compute.amazonaws.com
+            DomainName: !Sub
+              - ec2-${DashedIp}.${AWS::Region}.compute.amazonaws.com
+              - DashedIp: !Join ['-', !Split ['.', !Ref ServerIp]]
+            CustomOriginConfig:
+              OriginProtocolPolicy: http-only
+        DefaultCacheBehavior:
+          TargetOriginId: server
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+          Compress: true
+          # AWSが用意しているポリシー: CachingDisabled(キャッシュしない)
+          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+          # AWSが用意しているポリシー: AllViewer(受けた内容をすべてEC2へ渡す)
+          OriginRequestPolicyId: 216adef6-5c7f-47e4-b989-5492eafa07d3
+
+Outputs:
+  Url:
+    Description: Public URL
+    Value: !Sub https://${Distribution.DomainName}/user/login
+  InstanceId:
+    Description: Use this for deploy/github-actions.yaml and the GitHub secret EC2_INSTANCE_ID
+    Value: !Ref Server

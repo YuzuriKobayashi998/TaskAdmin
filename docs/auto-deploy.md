@@ -23,8 +23,8 @@ AWSのアクセスキーをGitHubに保存しないので、鍵が漏れる心�
 
 ## 始める前に
 
-- EC2とRDSを起動しておきます。
-- EC2の再起動でパブリックDNSが変わっているので、CloudFrontのオリジンを新しい値に直し、公開URLが開くことを確認します。
+- [CloudFormationの手順](cloudformation.md) で環境を作り、公開URLが開くことを確認します。
+- スタック `taskadmin` の「出力」タブにある `InstanceId`(`i-` で始まる値)を控えます。
 - この手順のファイルが `main` にマージされていることを確認します。
 
 ## 1. AWS側の設定を作る
@@ -41,7 +41,7 @@ AWSのアクセスキーをGitHubに保存しないので、鍵が漏れる心�
 2. AWSに `admin_user` でログインし、右上のリージョンが「東京」であることを確認します。
 3. [CloudFormation](https://ap-northeast-1.console.aws.amazon.com/cloudformation/home?region=ap-northeast-1#/stacks/create) のスタック作成画面を開きます。
 4. 「既存のテンプレートを選択」と「テンプレートファイルのアップロード」を選び、保存したファイルを指定して「次へ」を押します。
-5. スタック名に `taskadmin-github-actions` と入力し、`InstanceId` で `taskadmin-server` を選んで「次へ」を押します。
+5. スタック名に `taskadmin-github-actions` と入力し、`InstanceId` で控えた値と同じものを選んで「次へ」を押します。手作業で作ったEC2が残っていると、同じ名前 `taskadmin-server` が2つ並ぶので、名前ではなく値で見分けます。
 6. オプションは変更しません。一番下の「IAMリソースが作成される場合があることを承認します」にチェックを入れて「次へ」を押し、確認画面で「送信」を押します。
 7. 状態が `CREATE_COMPLETE` になるまで1〜2分待ちます。
 8. 「出力」タブの `DeployRoleArn` の値をコピーします。
@@ -57,7 +57,7 @@ IAMの画面でロール `taskadmin-github-deploy` を開き、「信頼関係�
 | Name | Secret |
 | --- | --- |
 | `AWS_DEPLOY_ROLE_ARN` | コピーした `DeployRoleArn` の値 |
-| `EC2_INSTANCE_ID` | EC2の画面にある `taskadmin-server` のインスタンスID(`i-` で始まる値) |
+| `EC2_INSTANCE_ID` | 控えた `InstanceId` の値 |
 
 「Variables」タブの「New repository variable」で1つ登録します。これが自動デプロイのスイッチです。
 
@@ -76,6 +76,10 @@ IAMの画面でロール `taskadmin-github-deploy` を開き、「信頼関係�
 ## EC2を止めるとき
 
 GitHubの変数 `DEPLOY_ENABLED` を `false` にします。`true` のままEC2を止めると、マージするたびに「EC2へ反映」が失敗します(テストの結果には影響しません)。
+
+## EC2が作り直されたとき
+
+環境のスタックを更新してEC2が作り直されると、`InstanceId` が変わります。新しい値で、スタック `taskadmin-github-actions` のパラメータと、GitHubの `EC2_INSTANCE_ID` を更新します。
 
 ## うまくいかないとき
 
