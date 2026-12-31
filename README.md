@@ -91,7 +91,8 @@ flowchart TB
 - CloudFrontとEC2の間もHTTPSにする
 - DBのパスワードをSecrets Managerで管理し、自動で更新する
 - EC2とRDSを複数のアベイラビリティーゾーンに置き、片方が止まっても動くようにする
-- インフラをTerraformなどでコード化し、GitHub Actionsで自動デプロイする
+- VPCやEC2、RDSもTerraformなどでコード化する
+- ビルドをGitHub Actions側で済ませ、反映中に画面が止まる時間をなくす
 
 ## ローカルで動かす
 
@@ -124,6 +125,18 @@ sudo bash setup.sh
 ```
 
 初回は、公開URLを `/etc/taskadmin/api.env` の `CORS_ALLOWED_ORIGINS` に設定し、`sudo systemctl restart taskadmin-api` を実行します。
+
+## テストと自動デプロイ
+
+プルリクエストを作ると、GitHub ActionsがAPIのテスト(MySQL 8.4を使用)と画面のビルドを行います。`main` にマージすると、テストに通ったものをEC2へ自動で反映します。
+
+- **アクセスキーを使わない:** GitHubとAWSをOIDCでつなぎ、実行のたびに短時間だけ有効な権限を受け取ります。
+- **権限を絞る:** 使えるのは `main` ブランチからの実行だけで、できるのは決めておいたデプロイ処理を1台のEC2で動かすことだけです。
+- **SSHを開けない:** EC2への指示はSystems Manager経由で送ります。
+
+設定の手順は [docs/auto-deploy.md](docs/auto-deploy.md) にあります。
+
+APIのテストを手元で動かすには、MySQLを起動して `admin_backend` で `./mvnw test` を実行します。テスト専用のDB `taskadmin_test` を自動で作るので、開発用のデータは変わりません。
 
 ## 開発の進め方
 

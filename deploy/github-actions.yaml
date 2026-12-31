@@ -1,0 +1,84 @@
+# GitHub ActionsからEC2へデプロイするためのAWS側の設定(CloudFormation)
+# 使い方: docs/auto-deploy.md
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Allow GitHub Actions to deploy TaskAdmin to EC2 without access keys
+
+Parameters:
+  InstanceId:
+    Type: AWS::EC2::Instance::Id
+    Description: EC2 instance that runs TaskAdmin (taskadmin-server)
+
+Resources:
+  # GitHubが発行するトークンを、AWSが身分証として受け入れるようにする
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList:
+        - sts.amazonaws.com
+
+  # EC2で実行してよい処理。内容をここで固定し、GitHubからは変えられない
+  DeployDocument:
+    Type: AWS::SSM::Document
+    Properties:
+      Name: taskadmin-deploy
+      DocumentType: Command
+      TargetType: /AWS::EC2::Instance
+      UpdateMethod: NewVersion
+      Content:
+        schemaVersion: '2.2'
+        description: Deploy the latest main branch of TaskAdmin
+        mainSteps:
+          - action: aws:runShellScript
+            name: deploy
+            inputs:
+              timeoutSeconds: '1800'
+              runCommand:
+                - '#!/bin/bash'
+                - set -euo pipefail
+                - cd /
+                - runuser -u taskadmin -- git -C /opt/taskadmin/src pull --ff-only
+                # 実行中にファイルが書き換わらないよう、コピーしてから動かす
+                - install -m 700 /opt/taskadmin/src/deploy/setup.sh /root/taskadmin-setup.sh
+                - bash /root/taskadmin-setup.sh
+
+  # GitHub Actionsが一時的に使う権限
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: taskadmin-github-deploy
+      # 誰が使えるか: このリポジトリのmainブランチからの実行だけ
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRoleWithWebIdentity
+            Principal:
+              Federated: !Ref GitHubOidcProvider
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub:
+                  - repo:YuzuriKobayashi998/TaskAdmin:ref:refs/heads/main
+                  # リポジトリ名の変更などをすると、番号付きのこの形式に変わる
+                  - repo:YuzuriKobayashi998@251128010/TaskAdmin@1195066249:ref:refs/heads/main
+      # 何ができるか: 上のデプロイ処理を、このEC2で動かして結果を見るだけ
+      Policies:
+        - PolicyName: run-deploy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ssm:SendCommand
+                Resource:
+                  - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:document/${DeployDocument}
+                  - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/${InstanceId}
+              # 結果の取得は、対象を絞る指定にAWSが対応していない
+              - Effect: Allow
+                Action: ssm:GetCommandInvocation
+                Resource: '*'
+
+Outputs:
+  DeployRoleArn:
+    Description: Set this value to the GitHub secret AWS_DEPLOY_ROLE_ARN
+    Value: !GetAtt DeployRole.Arn

@@ -63,10 +63,13 @@ fi
 
 echo "== 5/6 ビルドする(5〜10分かかることがあります)"
 systemctl stop taskadmin-web taskadmin-api 2>/dev/null || true
+# ビルドに失敗したら、止めたサービスを起動し直してから終わる
+trap 'echo "ビルドに失敗しました。元のサービスを起動し直します" >&2; systemctl start taskadmin-api taskadmin-web || true' ERR
 runuser -u taskadmin -- env HOME="$BASE" bash -c "cd '$SRC/admin_backend' && ./mvnw -q -B -DskipTests package"
-install -o taskadmin -g taskadmin -m 644 "$SRC"/admin_backend/target/admin-*.jar "$BASE/api/app.jar"
 runuser -u taskadmin -- env HOME="$BASE" NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_API_BASE_URL=/api \
   bash -c "cd '$SRC/admin_front' && npm ci --no-audit --no-fund && npm run build"
+install -o taskadmin -g taskadmin -m 644 "$SRC"/admin_backend/target/admin-*.jar "$BASE/api/app.jar"
+trap - ERR
 
 echo "== 6/6 起動する"
 install -m 644 "$SRC/deploy/taskadmin-api.service" "$SRC/deploy/taskadmin-web.service" /etc/systemd/system/
