@@ -93,7 +93,6 @@ flowchart TB
 - CloudFrontとEC2の間もHTTPSにする
 - DBのパスワードをSecrets Managerで管理し、自動で更新する
 - EC2とRDSを複数のアベイラビリティーゾーンに置き、片方が止まっても動くようにする
-- VPCやEC2、RDSもTerraformなどでコード化する
 - ビルドをGitHub Actions側で済ませ、反映中に画面が止まる時間をなくす
 
 ## ローカルで動かす
@@ -116,6 +115,12 @@ flowchart TB
    npm ci
    npm run dev
    ```
+
+## AWS環境をコードから作る
+
+公開中の環境は、AWSの画面から手作業で作りました。同じ構成を、CloudFormationのテンプレート [deploy/infrastructure.yaml](deploy/infrastructure.yaml) からまとめて作ることもできます。アプリの導入まで自動で進み、不要になったらスタックの削除でまとめて消せます。
+
+手作業の環境から、EC2のIPアドレスを固定し、DBのパスワードをSecrets Managerで自動で作るように変えています。手順は [docs/cloudformation.md](docs/cloudformation.md) にあります。
 
 ## EC2へのデプロイ
 
